@@ -3,14 +3,14 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.11.28-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.11.29-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.11.28-2';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.11.28-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import './autoreload.js?v=2026.11.28-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.11.29-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.11.29-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import './autoreload.js?v=2026.11.29-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.11.28-2';
+const APP_VER = '2026.11.29-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -587,6 +587,7 @@ function lunchDlg() {
   return '<h3>🍚 점심 메뉴</h3>' + lunchBox(today, true) + lunchBox(nextDay(today), false) +
     ((meals.notes || []).length ? '<p class="hint" style="font-size:13px">' + meals.notes.map(esc).join('<br>') + '</p>' : '') + '<div class="acts"><button data-x="1">닫기</button></div>';
 }
+let offOpen = null;   // 제외된 객실 펼침 (null = 기본: 메이드 접힘 · 관리자 펼침)
 function renderMaid(m, asAdmin) {
   const d = doneCount(m), t = totalUnits(m), rem = t - d;
   shownM = m;
@@ -617,11 +618,17 @@ function renderMaid(m, asAdmin) {
     '</section>';
   html += '<p class="sec">오늘 객실 · 번호 순' + (isTeam ? ' · 객실 옆 이름 = 배정받은 분 (누가 눌러도 돼요)' : '') + '</p>' + sortRooms(m).map(x => roomCard(m, x, isTeam)).join('');
   html += '<button class="addbtn" data-addroom="1">+ 객실 추가</button>';
-  if ((m.removed || []).length) html += '<p class="sec">정비 제외된 객실</p>' + m.removed.map(x => {
-    const self = x.removedBy === '본인';
-    return '<div class="room off' + (self ? ' mine' : '') + '"><span class="no">' + esc(x.room) + '</span><span class="mid"><span class="nt">' + (self ? '직접 제외한 객실이에요' : '관리자가 정비 대상에서 제외했어요') + '</span></span><span class="st">' +
-      (self || asAdmin ? '<button class="restore" data-restore="' + esc(x.room) + '">다시 넣기</button>' : '제외') + '</span></div>';
-  }).join('');
+  // 제외된 객실: 정비할 객실과 헷갈리지 않게 기본은 접힌 작은 한 줄 (11/29 소장님) — 누르면 펼쳐서 '다시 넣기'
+  if ((m.removed || []).length) {
+    const open = offOpen === null ? !!asAdmin : offOpen;
+    html += '<div class="offbox' + (open ? ' open' : '') + '"><button class="offtog" data-offtog="1" aria-expanded="' + open + '">' +
+      '<span>정비 안 하는 객실 ' + m.removed.length + '실</span><small>' + (open ? '접기 ▴' : '보기 ▾') + '</small></button>' +
+      (open ? m.removed.map(x => {
+        const self = x.removedBy === '본인';
+        return '<div class="offrow"><s class="no">' + esc(x.room) + '</s><span class="nt">' + (self ? '직접 뺀 객실' : '관리자가 뺀 객실') + '</span>' +
+          (self || asAdmin ? '<button class="restore" data-restore="' + esc(x.room) + '">다시 넣기</button>' : '') + '</div>';
+      }).join('') : '') + '</div>';
+  }
   html += '<p class="sec" style="font-weight:500">객실을 누르면 자가인스펙션 4개 항목을 확인하고 완료할 수 있어요.</p>';
   if (!asAdmin) html += '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   $('#main').innerHTML = html;
@@ -1250,6 +1257,7 @@ document.addEventListener('click', e => {
   const rl = at('[data-release]'); if (rl) { dlg = { kind: 'release', name: rl.getAttribute('data-release') }; drawDlg(); return; }
   const jp = at('[data-jump]'); if (jp) { const el = document.querySelector('[data-room="' + jp.getAttribute('data-jump') + '"]'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } return; }
   if (at('[data-swapok]')) { const seen = lsJson(swapKey(), []); swapNew().forEach(c => { if (seen.indexOf(c.id) < 0) seen.push(c.id); }); lsSet(swapKey(), JSON.stringify(seen.slice(-200))); render(); return; }
+  if (at('[data-offtog]')) { offOpen = !document.querySelector('.offbox.open'); render(); return; }
   const rs = at('[data-restore]');
   if (rs && !busy) { const who = ownerOf(rs.getAttribute('data-restore')); if (!who) return; change('추가', who, rs.getAttribute('data-restore'), null, isAdm); say(rs.getAttribute('data-restore') + '호를 다시 넣었어요.'); return; }
   if (at('[data-inst-x]')) { instClosed = true; lsSet('rm_inst_hide', String(Date.now() + 7 * 864e5)); render(); return; }

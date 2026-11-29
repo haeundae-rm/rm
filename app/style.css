@@ -788,3 +788,13 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 .priob button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;background:#fff;color:#C2410C}.priob .ln{margin-top:6px;background:#C2410C;color:#fff;padding:6px 10px;font-size:13px}
 @keyframes pob{50%{box-shadow:0 0 0 4px #f9731655}}
 @media (prefers-reduced-motion:reduce){.priob.go{animation:none}}
+
+/* 제외된 객실: 접힌 작은 한 줄 (정비할 객실과 헷갈리지 않게) */
+.offbox{margin:2px 0 0;border-radius:12px;color:var(--muted)}
+.offtog{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;padding:8px 6px;color:var(--muted);font:600 14px var(--f-body);cursor:pointer;text-align:left}
+.offtog small{font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}
+.offbox.open{background:color-mix(in srgb,var(--line) 35%,transparent);padding:0 8px 6px}
+.offrow{display:flex;align-items:center;gap:10px;padding:6px 2px;border-top:1px solid var(--line);font-size:14px}
+.offrow .no{font:700 17px var(--f-num);min-width:56px;color:var(--muted)}
+.offrow .nt{flex:1}
+.offrow .restore{padding:6px 10px;font-size:13px}
