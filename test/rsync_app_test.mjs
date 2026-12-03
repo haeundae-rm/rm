@@ -1,6 +1,6 @@
 // 📋 앱 정비보고서 → 메이드 휴대폰 연결 시험 (2026-11-27) — node test/rsync_app_test.mjs  (가명)
 //   appData(jbr 한 날) → engine makeRows → planSync: 엑셀 때와 같은 결과 · 바뀐 방만 · 손으로 바꾼 방 · 완료 방 보호
-import { appData, planSync, THEME_ROOMS, srvLiveOf } from '../app/rsync.js';
+import { appData, planSync, THEME_ROOMS, srvLiveOf, ginOf, opLines } from '../app/rsync.js';
 import { _test } from '../app/engine.js';
 let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); c ? pass++ : fail++; };
 const DAY = '2026-11-28';
@@ -15,7 +15,7 @@ ok(rows0.length === 7 && rows0.every(x => x[0] === DAY), '배정 줄 7개 (연�
 const tg = room => (rows0.find(x => x[2] === room) || [])[3] || '';
 ok(/VIP/.test(tg('403')) && /재실/.test(tg('404')) && /단체/.test(tg('501')) && /테마/.test(tg('1707')), '꼬리표: VIP · 재실 · 단체 · 테마(고정 ' + THEME_ROOMS.length + '실)');
 // 메이드 앱 상태 = 아침 올린 배정 그대로
-const maidsOf = rows => { const m = {}; rows.forEach(x => { (m[x[1]] = m[x[1]] || []).push({ room: x[2], tags: String(x[3]).split('|').filter(Boolean), due: x[5], after: x[6] }); }); return Object.keys(m).map(n => ({ name: n, rooms: m[n] })); };
+const maidsOf = rows => { const m = {}; rows.forEach(x => { (m[x[1]] = m[x[1]] || []).push({ room: x[2], tags: String(x[3]).split('|').filter(Boolean), note: x[4], due: x[5], after: x[6] }); }); return Object.keys(m).map(n => ({ name: n, rooms: m[n] })); };
 const st = (extra = {}) => Object.assign({ maids: maidsOf(rows0), info: {}, chg: [], mine: {}, done: {}, pick: ['재실', '단체', '테마', '룸체', 'VIP', '연박·재입', '주의', '당직', '학단 복구'], ign: {} }, extra);
 let p = planSync(rows0, st());
 ok(p.ops.length === 0, '바뀐 것 없으면 넘길 것 없음 (' + p.ops.length + ')');
@@ -32,6 +32,24 @@ ok(!k2.includes('제외 가람 402') && !k2.some(x => x.endsWith('601')) && p.di
 const d3 = JSON.parse(JSON.stringify(doc)); d3.r['401'][0] = '2';
 p = planSync(_test.makeRows(appData(d3), DAY).rows, st());
 ok(p.ops.length === 1 && p.ops[0].k === '표시' && p.ops[0].room === '401' && p.ops[0].to.tags.includes('재실'), '재실 표시만 넘김');
+// 12/3: 단체 입실 시간만 바꿔도 넘김 (전엔 표시 · 정비 시간만 비교 → 안 넘어갔음)
+const d4 = JSON.parse(JSON.stringify(doc)); d4.groups[0].time = '17시';
+p = planSync(_test.makeRows(appData(d4), DAY).rows, st());
+ok(p.ops.length === 1 && p.ops[0].k === '표시' && p.ops[0].room === '501' && p.ops[0].to.gin === '17시' && /입실 17시/.test(p.ops[0].note), '단체 시간 15:00 → 17시: 501 표시 넘김 (' + opLines(p.ops).map(x => x.room + ' ' + x.s).join(', ') + ')');
+// 넘긴 뒤(info 저장됨 · 메이드 화면 안내 줄 바뀜) → 다시 비교하면 같음
+const after4 = st({ info: { '501': { tags: p.ops[0].to.tags, after: '', due: '', note: p.ops[0].note, by: '보고서' } } });
+after4.maids.forEach(m => m.rooms.forEach(x => { if (x.room === '501') x.note = p.ops[0].note; }));
+ok(planSync(_test.makeRows(appData(d4), DAY).rows, after4).ops.length === 0, '넘긴 뒤엔 또 안 넘김');
+// 시간 지움 → 「입실 시간 추후 공지」 로 넘김
+const d5 = JSON.parse(JSON.stringify(doc)); d5.groups[0].time = '';
+p = planSync(_test.makeRows(appData(d5), DAY).rows, st());
+ok(p.ops.length === 1 && p.ops[0].room === '501' && p.ops[0].to.gin === '' && /추후 공지/.test(p.ops[0].note), '시간 지우면 「추후 공지」로 넘김');
+// 담당 없는 단체 방은 넘길 사람 없음 · 관리자가 표시 고친 방은 다른 점으로만
+const d6 = JSON.parse(JSON.stringify(doc)); d6.groups[0].time = '17시'; d6.groups[0].rooms = '501,601';
+p = planSync(_test.makeRows(appData(d6), DAY).rows, st({ info: { '501': { tags: ['단체'], note: '입실 15:00', by: '관리자' } } }));
+ok(p.ops.length === 0 && p.diff.some(x => x.room === '501' && /관리자/.test(x.why)), '담당 없는 방(601) 안 넘김 · 관리자가 고친 방(501)은 다른 점으로');
+// 안내 줄이 60자 넘어도 「입실」은 남음
+ok(ginOf('입실 17시 · ' + 'x'.repeat(80)) === '17시' && ginOf('입실 시간 추후 공지') === '' && ginOf('고객 외출 시 정비 · 입실 16:30') === '16:30', 'ginOf: 입실 시각 읽기');
 // ☁ 서버 반영 (11/28): 서버가 live 로 5분 안에 소식 → PC 연결 창은 쉼
 const T = Date.parse('2026-11-28T10:00:00+09:00');
 ok(srvLiveOf({ runMode: 'live', state: 'ok', at: T - 60e3 }, T) && !srvLiveOf({ runMode: 'shadow', state: 'ok', at: T - 60e3 }, T) && !srvLiveOf({ runMode: 'live', state: 'ok', at: T - 6 * 60e3 }, T) && !srvLiveOf({ runMode: 'live', state: 'off', at: T }, T) && srvLiveOf({ runMode: 'live', state: 'hold', at: { toMillis: () => T } }, T) && !srvLiveOf(null, T),
