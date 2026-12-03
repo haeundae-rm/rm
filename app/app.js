@@ -3,14 +3,14 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.11.29-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.03-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.11.29-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.11.29-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import './autoreload.js?v=2026.11.29-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.03-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.03-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import './autoreload.js?v=2026.12.03-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.11.29-1';
+const APP_VER = '2026.12.03-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -21,7 +21,6 @@ const ADMINS = [
 const isAdmUser = (a, u) => !!u && !u.anon && ((a.uid && a.uid === u.uid) || (!a.uid && a.email === u.email));
 const isHk = () => ADMINS.some(a => a.hk && isAdmUser(a, user));
 const BOT_UID = 'wytSL9o4vvN4U2G3z6R64hafC9t2';
-const OLD_APP = 'https://script.google.com/macros/s/AKfycbzZt79EW2oUCbcfayJ-TDzV8Bb3uxo67VzbFqC0ACy-Savl-LhrrDEvsdCR4vvKTvFF/exec';
 const ITEMS = [
   { key: '이불장', detail: '내부 먼지 · 침구류 겉면 머리카락' },
   { key: '화장실', detail: '바닥 머리카락 · 변기 이물질 · 배수구 머리카락' },
@@ -1597,20 +1596,6 @@ function keyDlgBody() {
   return '';
 }
 
-// =====================================================================
-// 내 근무 · 연차 (서버 = 기존 Apps Script. 본인 확인은 Firebase 로그인 표)
-// =====================================================================
-async function callOld(fn, args, as) {
-  let t;
-  try { t = await S.idToken(); } catch (e) { throw new Error('로그인 정보를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
-  let r;
-  try { r = await fetch(OLD_APP, { method: 'POST', body: JSON.stringify(Object.assign({ fn, idToken: t, args: args || [] }, as ? { as } : {})) }); }
-  catch (e) { throw new Error('인터넷 연결을 확인하고 다시 해 주세요.'); }
-  let j;
-  try { j = await r.json(); } catch (e) { throw new Error('서버 응답을 읽지 못했어요. 잠시 후 다시 해 주세요.'); }
-  if (!j || !j.ok) throw new Error(j && j.error || '처리하지 못했어요.');
-  return j.data;
-}
 // ---------- 룸메이드 명단 (2026-11-12, 직원 명단 staff — 관리자만): 화면 파일은 처음 열 때만 받음 (메이드 휴대폰은 안 받음)
 function openStaff() {
   const go = () => window.StaffBook.open({ job: '룸메이드', title: '👥 룸메이드 명단', gradeHint: '예: S+20, S, A, B, 신규',
@@ -1632,7 +1617,7 @@ const RS = setupSync({ S, esc, say, pick: PICK, report: (w, m) => report(w, m),
   engine: async () => { if (!engine) engine = await import(new URL('engine.js?v=' + APP_VER, import.meta.url).href); return engine; },
   isAdm: () => isAdm, who: () => (ADMINS.filter(a => isAdmUser(a, user))[0] || {}).label || '',
   render: () => { if (isAdm && data && admTab === 'link' && !viewMaid && !dlg) { const y = window.scrollY; render(); window.scrollTo(0, y); } } });
-const leaveCall = makeLeaveApi(S, () => user && user.uid);   // 2026-11-18 연차 Firebase 전환 (옛 callOld 대신)
+const leaveCall = makeLeaveApi(S, () => user && user.uid);   // 2026-11-18 연차 Firebase 전환 · 12/3 옛 Apps Script 연결(callOld) 지움
 const LF = setupLost({ S, esc, me: () => me, uid: () => (user && user.uid) || '', today: () => today, dlg: () => dlg, setDlg: d => { dlg = d; }, closeDlg: () => { dlg = null; drawDlg(); },
   myRooms: () => { const m = data && data.maids && data.maids[0]; if (!m || isAdm) return []; return m.rooms.map((x, i) => { const r = recOf(x.own || m.name, x.room); return { room: x.room, i, at: r && (r.status === '완료' || r.status === '이상') ? Number(r.at) || 1 : 0 }; }); } });
 const MW = setupMyWork({ esc, lsGet, lsSet, toast, vibe, call: (fn, a, as) => leaveCall(fn, a, as, me), me: () => me, mate: () => mateOf(me), pair: () => { const mt = mateOf(me); return (teamPairs.filter(p => p.indexOf(me) >= 0)[0] || [me, mt]).slice(); }, isAdm: () => isAdm, dlg: () => dlg, setDlg: d => { dlg = d; }, closeDlg: () => closeDlg() });
