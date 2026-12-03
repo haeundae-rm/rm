@@ -3,14 +3,14 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.03-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.03-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.03-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.03-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import './autoreload.js?v=2026.12.03-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.03-2';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.03-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import './autoreload.js?v=2026.12.03-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.03-1';
+const APP_VER = '2026.12.03-2';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -492,6 +492,11 @@ function leftChip(x) {
   return '<span class="left">' + (d >= 60 ? Math.floor(d / 60) + '시간' + (d % 60 ? '<br>' + d % 60 + '분' : '') : d + '분') + '<br><small>남음</small></span>';
 }
 function memoRest(x) { return String(x.memo || '').replace(/(무재실\s*)?\d{1,2}\s*시(\s*\d{1,2}\s*분|\s*반)?(\s*[~\-]\s*\d{1,2}\s*시(\s*반)?)?\s*(까지)?\s*(우선\s*정비)?/g, '').replace(/\s{2,}/g, ' ').trim(); }
+// 12/3 소장님: 단체 입실 시간(「입실 17시」)을 눈에 띄게 — 허브 격자 검정 테두리와 같은 검정 테두리 칩 · 맨 앞 (소리 · 알림은 없음)
+function ntHtml(s) {
+  const L = String(s || '').split(' · ').filter(Boolean), g = L.filter(t => /^입실 /.test(t) && !/^입실 시간 추후/.test(t));
+  return g.map(t => '<b class="gin">' + esc(t.slice(3)) + ' 입실</b>').join('') + esc(L.filter(t => g.indexOf(t) < 0).join(' · '));
+}
 function noteRest(x) { return String(x.note || '').split(' · ').filter(s => !/(까지 우선 정비|사이 정비|이후 정비)$/.test(s)).join(' · '); }
 const justDone = {}, lastRem = {}, shown = {}, finArmed = {};
 function isDirty(room) { return (data.dirty || []).indexOf(room) >= 0; }
@@ -508,7 +513,7 @@ function roomCard(m, x, isTeam) {
     (po ? '<span class="pol">🟠 ' + esc(po.until) + '까지 우선정비' + (po.name && po.name !== '우선정비' ? ' · ' + esc(po.name) : '') + '</span>' : '') +
     (ltCls === ' late' ? '<span class="ltl">🟣 ' + (lt.at ? esc(lt.at) + ' 퇴실 예정' : '늦은 퇴실') + ' · 손님 계세요</span>' : ltCls ? '<span class="ltl go">🔔 ' + esc(lt.outHm || '') + ' 퇴실 · 정비 가능</span>' : '') +
     (!r && isDirty(x.room) ? '<span class="dt">' + IC.bed + '더티 완료</span>' : '') + timeLine(x, !!r) + (tagsHtml(x) ? '<span class="tags">' + tagsHtml(x) + '</span>' : '') +
-    (nt ? '<span class="nt">' + esc(nt) + '</span>' : '') + (mm ? '<span class="mm">메모 · ' + esc(mm) + '</span>' : '') +
+    (nt ? '<span class="nt">' + ntHtml(nt) + '</span>' : '') + (mm ? '<span class="mm">메모 · ' + esc(mm) + '</span>' : '') +
     (x.from ? '<span class="sw">↔ ' + esc(x.from) + ' 님과 교환한 객실</span>' : '') +
     (r && r.memo ? '<span class="memo-mk">✎ 내 메모 있음</span>' : '') +
     (pend[key] && (offline() || pendLong()) ? '<span class="pend">⏳ 휴대폰에 보관됨 · 보내는 중</span>' : '') +
@@ -1132,7 +1137,7 @@ function drawDlg() {
     if (!x) { dlg = null; el.innerHTML = ''; return; }
     const r = recOf(m.name, x.room);
     body = '<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="rno">' + esc(x.room) + '</span>' + (dlg.proxy ? '<span class="rec">' + esc(m.name) + ' 님 객실 · 관리자 대신 처리</span>' : '') + '</div>' +
-      ((x.tags.length || x.note || x.memo || x.after || ROYAL[x.room]) ? '<div class="info">' + (x.tags.length || x.after || ROYAL[x.room] ? '<div class="tags">' + tagsHtml(x) + '</div>' : '') + (x.note ? '<div class="nt">' + esc(x.note) + '</div>' : '') + (x.memo ? '<div class="mm">메모 · ' + esc(x.memo) + '</div>' : '') + '</div>' : '');
+      ((x.tags.length || x.note || x.memo || x.after || ROYAL[x.room]) ? '<div class="info">' + (x.tags.length || x.after || ROYAL[x.room] ? '<div class="tags">' + tagsHtml(x) + '</div>' : '') + (x.note ? '<div class="nt">' + ntHtml(x.note) + '</div>' : '') + (x.memo ? '<div class="mm">메모 · ' + esc(x.memo) + '</div>' : '') + '</div>' : '');
     const memoBox = '<textarea id="memo" maxlength="300" placeholder="객실 특이사항 메모 (선택) · 본인 메모나 관리자에게 전달할 내용">' + esc(dlg.memo || '') + '</textarea><p class="hint">' + (r ? '' : '메모는 아래 완료 버튼을 누를 때 같이 저장돼요. ') + '객실 하자·악취 등 접수는 지금처럼 카톡·전화로 해 주세요.</p>';
     if (r && !dlg.edit) {
       body += '<h3>자가인스펙션 확인 · 정비 완료</h3><p class="rec">' + (isAdm ? '<b>' + hm(r.at) + '</b> · ' : '') + esc(r.maid) + (r.proxy ? ' (관리자 대신)' : '') + (r.issues.length ? ' · 이상: <b>' + esc(r.issues.join(', ')) + '</b>' : ' · 4개 항목 모두 확인') + (r.memo ? '<br>메모: ' + esc(r.memo) : '') + '</p>' +

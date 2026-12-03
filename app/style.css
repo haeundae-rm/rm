@@ -798,3 +798,7 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 .offrow .no{font:700 17px var(--f-num);min-width:56px;color:var(--muted)}
 .offrow .nt{flex:1}
 .offrow .restore{padding:6px 10px;font-size:13px}
+
+/* 12/3 단체 입실 시간 강조 (허브 격자 검정 테두리와 같은 모양) — 소리 · 알림 없음 */
+.nt .gin{display:inline-block;margin:0 6px 2px 0;padding:2px 8px;border:2px solid #111;border-radius:8px;background:#fff;color:#111;font:800 15px/1.3 var(--f-body);white-space:nowrap}
+.room.done .nt .gin{border-color:var(--muted);color:var(--muted);font-weight:600}
