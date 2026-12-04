@@ -3,16 +3,15 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.04-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.04-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.04-3';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.04-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.04-3';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as RO from './rookie.js?v=2026.12.04-3';   // 🌱 신입 메이드 모드 (2026-12-04): 처음 2주 방 타입별 체크리스트
-import './autoreload.js?v=2026.12.04-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.04-2';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.04-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.04-2';   // 🎂 생일 축하 화면 (2026-12-04)
+import './autoreload.js?v=2026.12.04-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.04-3';
+const APP_VER = '2026.12.04-2';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -57,7 +56,6 @@ let subs = [], meSubs = [], newVer = '';
 // 🔑 플로어키 (2026-11-19): meta/keys = 시작 날짜 · 끄기 스위치 · 안내 문구, keyDocs = 오늘 키 줄 (같은 날 모든 메이드 것 — 종이 대장처럼 서로 보임)
 let keyCfg = null, keyDocs = [], keyChk = [], keyRet = [];   // keyRet = 메이드 '반납했어요' 표시 (v18, 선택)   // keyChk = 하우스키퍼 대조 줄 (전체 키 현황의 '사무실에 있음')
 // 2인 1조 (부부 메이드): meta/teams.mate = {이름: 짝 이름}. 보고서·실적은 각자 이름 그대로, 휴대폰 화면만 한 조로 합침
-let rkCfg = null, rkStaff = null, rkStaffMsg = '';   // 🌱 meta/rookie · 관리자 명단(입사 2주 제안용, 설정 탭 열 때 한 번)
 let teams = {}, teamPairs = [], teamsLoaded = false, matePlan = null, mateRecDocs = [], mateChgDocs = [];
 const TEAM_DEFAULT = [['최태자', '성락욱'], ['김태성', '조유경']];
 function mateOf(n) { return (n && teams && teams[n]) || ''; }
@@ -138,7 +136,6 @@ function start() {
   subs.push(S.listenDoc('meta/late_' + today, d => { lateDoc = d; update(); setTimeout(lateCheck, 0); }, () => {}));   // 🟣 늦은 퇴실
   subs.push(S.listenDoc('meta/prio_' + today, d => { prioDoc = d; update(); setTimeout(prioCheck, 0); }, () => {}));   // 화면이 꺼져 있으면 그리기 예약이 미뤄져서 알림은 바로 (11/27)   // 🟠 우선정비
   subs.push(S.listenDoc('meta/keys', d => { keyCfg = d; update(); }, () => {}));
-  subs.push(S.listenDoc('meta/rookie', d => { rkCfg = d; update(); if (dlg && (dlg.kind === 'room' || /^rk/.test(dlg.kind))) drawDlg(); }, () => {}));   // 🌱 신입 모드
   if (!isAdm) subs.push(S.listenDoc('meta/meals', d => { meals = d; update(); }, () => {}));   // 🍚 오늘 점심 (2026-11-21, 허브에서 올린 주간 식단)
   subs.push(S.listenDoc('meta/teams', d => {
     const old = mateOf(me);
@@ -504,10 +501,6 @@ function ntHtml(s) {
 function noteRest(x) { return String(x.note || '').split(' · ').filter(s => !/(까지 우선 정비|사이 정비|이후 정비)$/.test(s)).join(' · '); }
 const justDone = {}, lastRem = {}, shown = {}, finArmed = {};
 function isDirty(room) { return (data.dirty || []).indexOf(room) >= 0; }
-// 🌱 신입 모드: 이 화면(본인 · 2인 1조면 두 분 중 한 분)이 오늘 신입 기간인지. 관리자 화면에선 안 보임
-function rkOf(names) { if (isAdm || !rkCfg) return null; for (const n of names || []) { const a = RO.activeFor(rkCfg, n, today); if (a) return a; } return null; }
-function rkM(m) { return m ? rkOf(m.team && m.team.length ? m.team : [m.name]) : null; }
-const rkKey = room => 'rm_rk_' + today + '_' + room;
 function roomCard(m, x, isTeam) {
   const r = recOf(recWho(m, x), x.room), cls = r ? ' done' : (isDirty(x.room) ? ' dirty' : '');
   const hot = !r && x.due && x.due <= addMin(nowHM(), 60) ? ' duehot' : '';
@@ -522,7 +515,6 @@ function roomCard(m, x, isTeam) {
     (ltCls === ' late' ? '<span class="ltl">🟣 ' + (lt.at ? esc(lt.at) + ' 퇴실 예정' : '늦은 퇴실') + ' · 손님 계세요</span>' : ltCls ? '<span class="ltl go">🔔 ' + esc(lt.outHm || '') + ' 퇴실 · 정비 가능</span>' : '') +
     (!r && isDirty(x.room) ? '<span class="dt">' + IC.bed + '더티 완료</span>' : '') + timeLine(x, !!r) + (tagsHtml(x) ? '<span class="tags">' + tagsHtml(x) + '</span>' : '') +
     (nt ? '<span class="nt">' + ntHtml(nt) + '</span>' : '') + (mm ? '<span class="mm">메모 · ' + esc(mm) + '</span>' : '') +
-    (!r && rkM(m) ? RO.chipHtml(esc, x.room) : '') +
     (x.from ? '<span class="sw">↔ ' + esc(x.from) + ' 님과 교환한 객실</span>' : '') +
     (r && r.memo ? '<span class="memo-mk">✎ 내 메모 있음</span>' : '') +
     (pend[key] && (offline() || pendLong()) ? '<span class="pend">⏳ 휴대폰에 보관됨 · 보내는 중</span>' : '') +
@@ -614,7 +606,6 @@ function renderMaid(m, asAdmin) {
   let html = asAdmin ? '' : bands() + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
   if (!asAdmin) html += DR.band(m);
   if (!asAdmin) html += prioBand(m) + lateBand(m);
-  if (!asAdmin && rkM(m)) html += RO.bandHtml(esc, rkM(m));   // 🌱
   html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span></div>' : '';
   const tile = (cls, n, lbl, jump) => (jump ? '<button class="stat ' + cls + '" data-jump="' + esc(jump) + '">' : '<div class="stat ' + cls + '">') + '<b>' + n + '</b><span>' + lbl + '</span>' + (jump ? '</button>' : '</div>');
   const isTeam = !!(m.team && m.team.length > 1), teamName = isTeam ? m.team.join(' · ') : m.name;
@@ -941,8 +932,6 @@ function renderAdmin() {
   html += '<div class="card"><h3>2인 1조 (부부 메이드)</h3><p class="rec" style="margin:0 0 6px">정비보고서·실적은 각자 이름 그대로, 휴대폰 하나에서 두 분 객실을 함께 보고 체크해요. 이름 고르기에서 두 분이 한 버튼으로 나와요.</p><div class="list">' +
     (tp ? tp.map(p => '<div class="r"><span><b>' + esc(p.join(' · ')) + '</b></span><span>' + p.map(n => (devices.some(d => d.name === n) ? esc(shortName(n)) + ' 등록' : '')).filter(x => x).join(', ') + '</span></div>').join('')
       : '<div class="r"><span>아직 설정 안 됨</span><span></span></div>') + '</div><div class="acts"><button class="go" data-teams="1">' + (tp ? '고치기' : '설정하기') + '</button></div></div>';
-  rkStaffLoad();
-  html += RO.adminCard(esc, rkCfg, today, RO.hireSuggest(rkStaff, rkCfg, today), rkStaffMsg);   // 🌱 신입 메이드 모드
   html += '<div class="card"><h3>휴대폰 등록 관리 (새 앱)</h3><p class="rec" style="margin:0 0 6px">잘못 등록했으면 해제하세요. 해제하면 그 휴대폰은 이름 고르기 화면으로 돌아가요.</p><div class="list">' +
     (devs.length ? Object.keys(byN).sort().map(n => { const last = byN[n].reduce((a, d) => Math.max(a, d.at || 0), 0);
       return '<div class="r"><span><b>' + esc(n) + '</b> <small style="color:var(--muted)">' + (byN[n].length > 1 ? byN[n].length + '대 · ' : '') + esc(last ? seoulDate(last).slice(5).replace('-', '/') + ' ' + hm(last) : '') + '</small></span><span><button class="ghost" data-release="' + esc(n) + '">해제</button></span></div>'; }).join('')
@@ -1167,7 +1156,6 @@ function drawDlg() {
     } else if (r) {
       body += '<h3>객실 메모</h3>' + memoBox + '<button class="big" data-act="memosave">메모 저장</button><div class="acts"><button data-act="back">← 돌아가기</button></div>';
     } else {
-      if (!dlg.proxy && rkM(m)) body += RO.sheetHtml(esc, rkCfg, x.room, lsJson(rkKey(x.room), {}));   // 🌱 신입 체크리스트 (자가인스펙션 위)
       body += '<h3>자가인스펙션</h3><div class="chk">' + ITEMS.map(i => '<div class="it"><b>' + esc(i.key) + '</b><span>' + esc(i.detail) + '</span></div>').join('') + '</div>' + memoBox +
         '<button class="big" data-act="allok">4개 항목 모두 확인 · 정비 완료</button>' +
         '<div class="acts"><button data-x="1">닫기</button><button class="sub" data-act="swap">객실 교환</button><button class="sub red" data-act="rm">객실 제거</button></div>' +
@@ -1220,8 +1208,6 @@ function drawDlg() {
   } else if (k === 'upload') body = upBody();
   else if (k === 'verify') body = vfBody();
   else if (/^key/.test(k)) { body = keyDlgBody(); if (!body) { dlg = null; el.innerHTML = ''; return; } }
-  else if (k === 'rkadd') body = RO.addDlg(esc, dlg, data.maids.map(m => m.name), rkCfg, today) + errP() + btns('취소', '켜기', !!dlg.name);
-  else if (k === 'rkedit') body = RO.editDlg(esc, dlg, rkCfg) + errP() + btns('취소', '저장', true);
   else if (k === 'proxyask') body = '<h3>' + esc(dlg.maid) + ' 님 대신 처리할까요?</h3><p>' + esc(dlg.room) + '호 · 기록에 "관리자 대신"이 표시돼요.</p>' + btns('취소', '대신 처리', true) +
     '<button class="sub rinfo" data-act="rinfo">표시·시간 바꾸기</button>';
   el.innerHTML = '<div class="scrim"' + (k === 'notice' && dlg.must ? '' : ' data-x="1"') + '><div class="' + cls + '">' + body + '</div></div>';
@@ -1238,8 +1224,6 @@ document.addEventListener('input', e => {
   const id = e.target.id, digits = v => v.replace(/[^0-9]/g, '').slice(0, 4);
   if (id === 'memo') dlg.memo = e.target.value;
   if (id === 'inote') dlg.note = e.target.value;
-  if (id === 'rktxt') dlg.txt = e.target.value;   // 🌱 고치는 중 다시 그려져도 글 유지
-  if (id === 'rkfrom') dlg.from = e.target.value;
   if (id === 'keyetc') dlg.etc = e.target.value;
   if (id === 'apw') { dlg.pw = e.target.value; const g = document.querySelector('.panel [data-do]'); if (g && !busy) g.disabled = !dlg.pw; }
   if (id === 'roomno' || id === 'rmtyped' || id === 'swapno') {
@@ -1253,65 +1237,6 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (!dlg) return; const id = e.target.id; if (id === 'iafter') dlg.after = e.target.value; if (id === 'idue') dlg.due = e.target.value; if (id === 'iafter' || id === 'idue') { dlg.err = ''; } });
 document.addEventListener('keydown', e => { if (dlg && e.key === 'Enter' && /^(login|addroom|rmroom|swap)$/.test(dlg.kind)) { e.preventDefault(); const g = document.querySelector('.panel [data-do]'); if (g && !g.disabled) g.click(); } });
-
-// ---------- 🌱 신입 메이드 모드 (2026-12-04) — 관리자 켜기 · 끄기 · 체크리스트 고치기, 메이드 ✓ 누르기
-function rkStaffLoad() {   // 설정 탭 처음 열 때 한 번: 룸메이드 명단 입사일 → 「입사 2주 안 된 분」 제안
-  if (rkStaff || rkStaffMsg || !isAdm) return;
-  rkStaffMsg = '명단에서 입사일을 확인하는 중…';
-  S.getQuery('staff', [['job', '==', '룸메이드']]).then(xs => { rkStaff = xs.map(x => x.data); rkStaffMsg = ''; update(); })
-    .catch(() => { rkStaff = []; rkStaffMsg = '명단(입사일)을 못 읽었어요. 「+ 오늘 명단에서 켜기」로 켜 주세요.'; update(); });
-}
-function rkSave(people, lists, msg) {
-  const o = { people: people || {}, lists: lists || {}, at: S.SERVER_TIME, by: (ADMINS.filter(a => isAdmUser(a, user))[0] || {}).label || '' };
-  return withTimeout(S.set('meta/rookie', o), 15000, '인터넷 연결을 확인하고 다시 눌러 주세요.').then(() => { if (msg) say(msg); });
-}
-const rkPeople = () => Object.assign({}, (rkCfg && rkCfg.people) || {}), rkLists = () => Object.assign({}, (rkCfg && rkCfg.lists) || {});
-function rkClick(at) {
-  if (!isAdm) return false;
-  const off = at('[data-rkoff]');
-  if (off) { const n = off.getAttribute('data-rkoff'), p = rkPeople(); delete p[n]; rkSave(p, rkLists(), n + ' 님 신입 모드를 껐어요.').catch(e => say(errText(e))); return true; }
-  const sg = at('[data-rksug]');
-  if (sg) { const n = sg.getAttribute('data-rksug'), f = sg.getAttribute('data-from'), p = rkPeople(); p[n] = { from: f, to: RO.addDays(f, RO.DAYS - 1) }; rkSave(p, rkLists(), n + ' 님 신입 모드를 켰어요 (' + RO.md(p[n].to) + '까지).').catch(e => say(errText(e))); return true; }
-  if (at('[data-rkadd]')) { dlg = { kind: 'rkadd', name: '', from: today }; drawDlg(); return true; }
-  if (at('[data-rkedit]')) { dlg = { kind: 'rkedit', g: 'ALL', txt: null }; drawDlg(); return true; }
-  return false;
-}
-function rkSheet(at) {
-  if (!dlg) return false;
-  const ri = at('[data-rk]');
-  if (ri && dlg.kind === 'room') {
-    const mm = $('#memo'); if (mm) dlg.memo = mm.value;
-    const k = rkKey(dlg.room), o = lsJson(k, {}), i = ri.getAttribute('data-rk');
-    if (o[i]) delete o[i]; else o[i] = 1;
-    lsSet(k, JSON.stringify(o));
-    const sc = document.querySelector('#sheet .panel'), top = sc ? sc.scrollTop : 0;
-    drawDlg(); const s2 = document.querySelector('#sheet .panel'); if (s2) s2.scrollTop = top;
-    return true;
-  }
-  const fromIn = () => { const f = $('#rkfrom'); if (f && f.value) dlg.from = f.value; };
-  const nm = at('[data-rkname]'); if (nm && dlg.kind === 'rkadd') { fromIn(); dlg.name = nm.getAttribute('data-rkname'); dlg.err = ''; drawDlg(); return true; }
-  const g = at('[data-rkg]'); if (g && dlg.kind === 'rkedit') { if (dlg.txt != null && dlg.txt !== RO.listText(rkCfg, dlg.g)) { dlg.err = '고친 글을 먼저 저장해 주세요. (안 바꾸려면 취소)'; drawDlg(); return true; } dlg.g = g.getAttribute('data-rkg'); dlg.txt = null; dlg.err = ''; drawDlg(); return true; }
-  if (at('[data-rkreset]') && dlg.kind === 'rkedit') {
-    const L = rkLists(), g0 = dlg.g; delete L[g0]; busy = true; drawDlg();
-    rkSave(rkPeople(), L, RO.groupName(g0) + ' 체크리스트를 첫 초안으로 되돌렸어요.').then(() => { busy = false; dlg.txt = null; dlg.err = ''; drawDlg(); }).catch(failDlg);
-    return true;
-  }
-  return false;
-}
-function rkOk(d0) {
-  if (d0.kind === 'rkadd') {
-    const f = $('#rkfrom'); if (f && f.value) d0.from = f.value;
-    if (!d0.name || !/^\d{4}-\d{2}-\d{2}$/.test(d0.from || '')) { d0.err = '이름과 시작일을 골라 주세요.'; drawDlg(); return; }
-    const p = rkPeople(); p[d0.name] = { from: d0.from, to: RO.addDays(d0.from, RO.DAYS - 1) };
-    busy = true; drawDlg();
-    rkSave(p, rkLists(), d0.name + ' 님 신입 모드를 켰어요 (' + RO.md(p[d0.name].to) + '까지).').then(() => { busy = false; dlg = null; drawDlg(); }).catch(failDlg);
-    return;
-  }
-  const t = $('#rktxt'), txt = String(t ? t.value : '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 40).join('\n');
-  if (txt.length > 3000) { d0.err = '너무 길어요 (3000자까지).'; drawDlg(); return; }
-  const L = rkLists(); L[d0.g] = txt; busy = true; d0.txt = txt; drawDlg();
-  rkSave(rkPeople(), L, RO.groupName(d0.g) + ' 체크리스트를 저장했어요. 신입 휴대폰에 바로 바뀌어요.').then(() => { busy = false; dlg = null; drawDlg(); }).catch(failDlg);
-}
 
 // ---------- 누르기
 let armed = false;
@@ -1342,7 +1267,6 @@ document.addEventListener('click', e => {
   if (at('[data-upload]')) { pickXlsx(); return; }
   if (at('[data-verify]')) { pickVerify(); return; }
   if (at('[data-release-all]')) { dlg = { kind: 'releaseall' }; drawDlg(); return; }
-  if (rkClick(at)) return;
   if (at('[data-teams]')) { dlg = { kind: 'teams', txt: (teamPairs.length ? teamPairs : TEAM_DEFAULT).map(p => p.join(' ')).join('\n') }; drawDlg(); return; }
   const rl = at('[data-release]'); if (rl) { dlg = { kind: 'release', name: rl.getAttribute('data-release') }; drawDlg(); return; }
   const jp = at('[data-jump]'); if (jp) { const el = document.querySelector('[data-room="' + jp.getAttribute('data-jump') + '"]'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } return; }
@@ -1391,7 +1315,6 @@ function onSheet(t, at) {
   const ud = at('[data-update]'); if (ud && dlg && dlg.kind === 'upload') { dlg.date = ud.getAttribute('data-update'); if (dlg.buf) upBuild(); else drawDlg(); return; }
   const op = at('[data-open]'); if (op) { const list = isAdm ? (data.notices || []) : myNotices(me); openNotice(list[Number(op.getAttribute('data-open'))], false); return; }
   const sy = at('[data-tag]'); if (sy && dlg) { const nt = $('#inote'); if (nt) dlg.note = nt.value; const t = sy.getAttribute('data-tag'), l = (dlg.tags || []).slice(), j = l.indexOf(t); if (j >= 0) l.splice(j, 1); else l.push(t); dlg.tags = l; drawDlg(); return; }
-  if (rkSheet(at)) return;
   const a = at('[data-act]'), act = a && a.getAttribute('data-act');
   if (dlg && act === 'rinfo' && isAdm && (dlg.kind === 'room' || dlg.kind === 'proxyask')) {
     const m = maidOf(dlg.maid), x = m && roomOf(m, dlg.room); if (!x) return;
@@ -1427,7 +1350,6 @@ function onSheet(t, at) {
   }
   if (d0.kind === 'upload') { if (d0.res) upSend(d0); return; }
   if (d0.kind === 'releaseall') { const list = (data.devices || []).slice(); dlg = null; drawDlg(); Promise.all(list.map(x => S.del('devices/' + x.uid))).then(() => say('휴대폰 등록을 모두 해제했어요.')).catch(e => say(errText(e))); return; }
-  if (d0.kind === 'rkadd' || d0.kind === 'rkedit') { rkOk(d0); return; }
   if (d0.kind === 'teams') {
     const t = $('#teamstxt') ? $('#teamstxt').value : d0.txt, pairs = [], mate = {}, bad = [];
     String(t).split(/\n/).map(l => l.trim()).filter(l => l).forEach(l => {
