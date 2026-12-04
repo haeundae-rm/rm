@@ -3,14 +3,15 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.03-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.04-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.03-2';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.03-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import './autoreload.js?v=2026.12.03-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.04-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.04-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.04-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import './autoreload.js?v=2026.12.04-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.03-2';
+const APP_VER = '2026.12.04-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1047,7 +1048,16 @@ function maybePopup() {
   const n = myNotices(me).filter(x => x.popup && !acked(x, me) && !seenPopup[x.id])[0];
   if (n) openNotice(n, true);
 }
-function openNotice(n, must) { dlg = { kind: 'notice', n, must }; drawDlg(); if (String(n.id || '').indexOf('hub-bday-') === 0) setTimeout(() => { try { confetti(); } catch (e) {} }, 250); }   // 🎂 생일 공지(서버 함수 bdayNotice)는 폭죽과 함께 (2026-11-22)
+function openNotice(n, must) {
+  const bd = String(n.id || '').indexOf('hub-bday-') === 0;
+  // 🎂 12/4: 생일 공지를 처음 열 땐 화면 전체 축하(별빛 · 이름 · 촛불 케이크 → 불꽃놀이 · 멜로디) 뒤에 공지 창. 두 번째부터는 공지 창 + 폭죽 (2026-11-22)
+  if (bd && lsGet('rm_bday_' + n.id) !== '1') {
+    lsSet('rm_bday_' + n.id, '1'); dlg = { kind: 'bdayfx', n }; drawDlg();
+    BD.showBday({ name: me || '', msg: '늘 객실을 깨끗하게 지켜 주셔서 고맙습니다.', sound: soundOn, done: () => { dlg = { kind: 'notice', n, must }; drawDlg(); } });
+    return;
+  }
+  dlg = { kind: 'notice', n, must }; drawDlg(); if (bd) setTimeout(() => { try { confetti(); } catch (e) {} }, 250);
+}
 function posterHtml(n) {
   const L = n.imgs && n.imgs.length ? n.imgs : n.img ? [n.img] : [];   // 11/21: 허브 공지 사진 여러 장 (imgs[], img = 첫 장)
   if (L.length) return L.map((u, i) => '<img class="poster" alt="' + esc(n.title) + (L.length > 1 ? ' ' + (i + 1) : '') + '" src="' + esc(u) + '">').join('');
@@ -1130,7 +1140,7 @@ function drawDlg() {
   const el = $('#sheet');
   if (dlg && dlg.kind === 'mywork') { MW.draw(); return; }
   if (dlg && dlg.kind === 'lost') { if (!document.querySelector('#sheet .lf')) LF.draw(); return; }   // 🧳 습득물 창은 스스로 그림 (적는 중에 다시 그려 지워지지 않게)
-  if (!dlg || !data) { el.innerHTML = ''; return; }
+  if (!dlg || !data || dlg.kind === 'bdayfx') { el.innerHTML = ''; return; }   // 생일 화면 중엔 아래 창 비움 (dlg 가 있어 다른 공지가 겹쳐 안 뜸)
   const k = dlg.kind; let body = '', cls = 'panel';
   if (k === 'room') {
     const m = maidOf(dlg.maid), x = m && roomOf(m, dlg.room);
@@ -1233,7 +1243,7 @@ let armed = false;
 function arm() { if (HUB) return; if (!armed) { try { history.pushState({ rm: 1 }, ''); armed = true; } catch (e) {} } }
 window.addEventListener('popstate', () => {   // 휴대폰 뒤로가기: 앱 안에서만 처리
   armed = false; arm();
-  if (dlg) { if (dlg.kind === 'notice' && dlg.must) return; if (!busy) closeDlg(); return; }
+  if (dlg) { if ((dlg.kind === 'notice' && dlg.must) || dlg.kind === 'bdayfx') return; if (!busy) closeDlg(); return; }
   if (isAdm && viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); return; }
   toast('나가실 땐 휴대폰 홈 버튼(○)을 눌러 주세요');
 });
