@@ -2,8 +2,9 @@
 //   [🧳 습득물] → 카메라 → 내 객실 버튼 한 번 (🎤 말하기 · 번호 입력 · 복도는 예비) → AI가 품목 · 분류 → 접수 카드 이미지 → [카카오톡으로 공유]
 //   저장: lost/{id} (대장 한 줄) + lost_img/{id} (사진, 대장에서 볼 때만 읽음). 허브 '🧳 습득물 관리대장'이 오더테이커 대장을 대신함 (규칙 v27)
 //   카톡은 웹에서 특정 방으로 바로 못 보냄 → 휴대폰 공유 창 → 카카오톡 → 룸메이드 단톡방 (단톡방을 맨 위에 고정해 두면 한 번)
-import { readLost, setCfg, CATS } from './lostai.js?v=2026.12.05-1';
-import { openLostCam, closeLostCam, camOk } from './lostcam.js?v=2026.12.05-1';   // 📷 앱 안 카메라 (안내 띠)
+import { readLost, setCfg, CATS } from './lostai.js?v=2026.12.05-2';
+import { grade } from './lostgrade.js?v=2026.12.05-2';   // 🏷 12/5 소장님 분류 기준 (경찰 인계 / 사전 연락 필요)
+import { openLostCam, closeLostCam, camOk } from './lostcam.js?v=2026.12.05-2';   // 📷 앱 안 카메라 (안내 띠)
 
 const MAXP = 3;
 const PLACE = { 귀중품: '귀중품 보관함', 음식: '습득물 냉장고', 파손주의: '파손주의 보관함' };
@@ -72,7 +73,7 @@ export function setupLost(ctx) {
   async function got(f) {
     if (!cfgDone) { cfgDone = true; S.get('meta/insp_ai').then(c => setCfg(c || {}), () => {}); }
     const first = !L || L.stage === 'done';
-    if (first) { L = { stage: 'room', photos: [], room: '', ai: 'busy', item: '', cat: '', police: false, note: '', card: null, err: '', saving: false, saved: false, voice: '', num: '' }; ctx.setDlg({ kind: 'lost' }); }
+    if (first) { L = { stage: 'room', photos: [], room: '', ai: 'busy', item: '', cat: '', police: false, call: false, manual: false, note: '', card: null, err: '', saving: false, saved: false, voice: '', num: '' }; ctx.setDlg({ kind: 'lost' }); }
     draw();
     let p;
     try { const a = await shrink(f, 720, 0.72); const big = await shrink(f, 1024, 0.8); p = { url: a.url, bmp: big.bmp, b64: big.url.slice(big.url.indexOf(',') + 1) }; }
@@ -85,13 +86,22 @@ export function setupLost(ctx) {
       readLost(p.b64).then(r => {
         if (!L || L !== me || L.ai !== 'busy') return;
         L.ai = r || null;
-        if (r) { if (!L.item) L.item = r.item; if (!L.cat) { L.cat = r.cat; L.police = r.police; } if (!L.room && r.room && L.stage === 'room' && myRooms().some(x => x.room === r.room)) L.aiRoom = r.room; }
+        if (r) { if (!L.item) L.item = r.item; if (!L.cat) L.cat = r.cat; autoGrade(); if (!L.room && r.room && L.stage === 'room' && myRooms().some(x => x.room === r.room)) L.aiRoom = r.room; }
         else if (!L.cat) L.cat = '기타';
         render();
       });
     }
     render();
   }
+
+  // 🏷 경찰 인계 / 사전 연락 필요: AI 판단 + 물건 이름 · 메모 기준 (메이드가 칸을 누르면 그대로 둠)
+  function autoGrade() {
+    if (!L || L.manual) return;
+    const g = grade({ item: L.item, note: L.note }).g, a = L.ai && typeof L.ai === 'object' ? L.ai : {};
+    L.police = L.cat === '귀중품' || !!a.police || g === 'police';
+    L.call = !L.police && (!!a.call || g === 'call');
+  }
+  const gradeLine = () => L.police ? '🚨 경찰 인계 (귀중품) — 찾아가지 않으면 경찰 인계' : L.call ? '📞 사전 연락 필요 — 고객에게 먼저 연락' : '';
 
   // ---------- 오늘 내 객실 (방금 완료한 방이 맨 앞)
   function myRooms() {
@@ -134,7 +144,7 @@ export function setupLost(ctx) {
     const subH = ph.length > 1 ? Math.round((pw - gap * (ph.length - 2)) / (ph.length - 1) * 0.75) : 0;
     const cv = document.createElement('canvas'), c = cv.getContext('2d');
     c.font = '800 54px ' + F; const itemLines = wrap(c, L.item || '품목 확인 중', pw).slice(0, 3);
-    const H = 150 + 28 + mainH + (subH ? gap + subH : 0) + 40 + 64 + itemLines.length * 70 + 30 + 110 + (L.police ? 96 : 0) + (L.note ? 70 : 0) + 110;
+    const H = 150 + 28 + mainH + (subH ? gap + subH : 0) + 40 + 64 + itemLines.length * 70 + 30 + 110 + (L.police || L.call ? 96 : 0) + (L.note ? 70 : 0) + 110;
     cv.width = W; cv.height = H;
     c.fillStyle = '#F4F6F9'; c.fillRect(0, 0, W, H);
     // 머리띠
@@ -159,7 +169,8 @@ export function setupLost(ctx) {
     c.fillStyle = col; rr(P, y, cw, 70, 35); c.fill(); c.fillStyle = '#fff'; c.fillText(cat, P + 24, y + 36);
     c.fillStyle = '#111827'; c.font = '700 34px ' + F; c.fillText('→ ' + placeOf(cat), P + cw + 22, y + 36);
     y += 110;
-    if (L.police) { c.fillStyle = '#FDEDEF'; rr(P, y - 10, pw, 80, 18); c.fill(); c.fillStyle = '#B23A48'; c.font = '900 34px ' + F; c.fillText('🚨 찾아가지 않으면 경찰 인계 대상', P + 24, y + 30); y += 96; }
+    if (L.police) { c.fillStyle = '#FDEDEF'; rr(P, y - 10, pw, 80, 18); c.fill(); c.fillStyle = '#B23A48'; c.font = '900 34px ' + F; c.fillText('🚨 경찰 인계 (귀중품) · 못 찾아가면 경찰로', P + 24, y + 30); y += 96; }
+    else if (L.call) { c.fillStyle = '#E6F0FF'; rr(P, y - 10, pw, 80, 18); c.fill(); c.fillStyle = '#1D4ED8'; c.font = '900 34px ' + F; c.fillText('📞 사전 연락 필요 · 고객에게 먼저 연락', P + 24, y + 30); y += 96; }
     if (L.note) { c.fillStyle = '#4B5563'; c.font = '600 32px ' + F; c.fillText('메모: ' + L.note.slice(0, 30), P, y + 20); y += 70; }
     // 아래
     c.fillStyle = '#10233F'; c.fillRect(0, H - 96, W, 96);
@@ -184,8 +195,8 @@ export function setupLost(ctx) {
     L.saving = true; L.at = L.at || Date.now();
     const d = day(), id = d + '_' + (/^\d+$/.test(L.room) ? L.room : 'x') + '_' + Date.now().toString(36).slice(-6);
     L.id = id; L.no = noOf();
-    const ai = L.ai && typeof L.ai === 'object' ? { item: L.ai.item, cat: L.ai.cat, conf: L.ai.conf } : null;
-    const doc = { v: 1, date: d, no: L.no, room: /^\d+$/.test(L.room) ? L.room : '공용', item: (L.item || '').trim().slice(0, 40) || '(사진 참고)', cat: L.cat || '기타', police: !!L.police,
+    const ai = L.ai && typeof L.ai === 'object' ? { item: L.ai.item, cat: L.ai.cat, conf: L.ai.conf, police: !!L.ai.police, call: !!L.ai.call } : null;
+    const doc = { v: 1, date: d, no: L.no, room: /^\d+$/.test(L.room) ? L.room : '공용', item: (L.item || '').trim().slice(0, 40) || '(사진 참고)', cat: L.cat || '기타', police: !!L.police, call: !L.police && !!L.call,
       place: placeOf(L.cat), note: (L.note || '').trim().slice(0, 60), by: ctx.me(), src: 'app', ai, n: L.photos.length, chk: false, act: '', actDay: '', actBy: '', memo: '',
       clientAt: new Date(L.at), at: S.SERVER_TIME, uid: ctx.uid() };
     L.savedP = S.set('lost/' + id, doc)
@@ -193,7 +204,7 @@ export function setupLost(ctx) {
       .then(() => { L.saved = true; L.saving = false; draw(); }, e => { L.saving = false; L.err = '대장에 저장하지 못했어요: ' + (e && (e.code || e.message) || e) + ' — 다시 눌러 주세요.'; draw(); throw e; });
     return L.savedP;
   }
-  function shareText() { return '[습득물] ' + (/^\d+$/.test(L.room) ? L.room + '호' : '복도·공용') + ' ' + (L.item || '') + ' (' + (L.cat || '기타') + ' → ' + placeOf(L.cat) + ')' + (L.police ? ' 🚨경찰 인계 대상' : '') + ' · ' + ctx.me() + ' · ' + noOf(); }
+  function shareText() { return '[습득물] ' + (/^\d+$/.test(L.room) ? L.room + '호' : '복도·공용') + ' ' + (L.item || '') + ' (' + (L.cat || '기타') + ' → ' + placeOf(L.cat) + ')' + (L.police ? ' 🚨경찰 인계(귀중품)' : L.call ? ' 📞사전 연락 필요' : '') + ' · ' + ctx.me() + ' · ' + noOf(); }
   function share() {
     if (!ready() && L.stage !== 'done') return;
     if (!L.card || !L.card.blob) return;
@@ -242,7 +253,9 @@ export function setupLost(ctx) {
         '<p class="lf-note">카카오톡 → <b>룸메이드 단톡방</b>을 골라 주세요. 글도 복사돼 있어요.</p>' + (L.ai === 'busy' ? '' : aiLine) +
         '<label class="lf-f"><span>품목 (틀리면 고쳐 주세요)</span><input id="lf-item" maxlength="40" value="' + esc(L.item) + '" placeholder="예: 무선 이어폰 (흰색)"></label>' +
         '<div class="lf-cats">' + CATS.map(c => '<button data-lf="cat" data-c="' + c + '" aria-pressed="' + (L.cat === c) + '">' + c + '</button>').join('') + '</div>' +
-        '<label class="lf-ck"><input type="checkbox" id="lf-police"' + (L.police ? ' checked' : '') + '> 🚨 경찰 인계 대상 (카드 · 신분증 · 현금 · 고가품)</label>' +
+        '<div class="lf-grade">' + (gradeLine() ? '<p class="lf-gl' + (L.police ? '' : ' c') + '">' + gradeLine() + '</p>' : '') +
+        '<label class="lf-ck"><input type="checkbox" id="lf-police"' + (L.police ? ' checked' : '') + '> 🚨 경찰 인계 (카드 · 신분증 · 여권 · 명품 · 고가 전자제품)</label>' +
+        '<label class="lf-ck c"><input type="checkbox" id="lf-call"' + (L.call && !L.police ? ' checked' : '') + '> 📞 사전 연락 필요 (외투 · 명품 옷 · 누가 봐도 고가)</label></div>' +
         '<label class="lf-f"><span>메모 (선택)</span><input id="lf-note" maxlength="60" value="' + esc(L.note) + '" placeholder="예: 침대 밑, 옷장 안"></label>' +
         (L.err ? '<p class="lf-err">' + esc(L.err) + '</p>' : '') +
         '<div class="lf-row"><button class="lf-sub" data-lf="save"' + (L.saving ? ' disabled' : '') + '>' + (L.saving ? '저장 중…' : '공유 없이 접수만') + '</button><button class="lf-sub" data-lf="reroom">객실 다시 고르기</button></div>';
@@ -259,10 +272,13 @@ export function setupLost(ctx) {
     el.innerHTML = h + '</div></div>';
   }
   function readForm() {
-    const i = $('#lf-item'), n = $('#lf-note'), p = $('#lf-police');
-    if (i) L.item = i.value; if (n) L.note = n.value; if (p) L.police = p.checked;
+    const i = $('#lf-item'), n = $('#lf-note'), p = $('#lf-police'), c = $('#lf-call');
+    if (i) L.item = i.value; if (n) L.note = n.value; if (p) L.police = p.checked; if (c) L.call = c.checked && !L.police;
+    autoGrade();
   }
-  document.addEventListener('change', e => { if (L && e.target && e.target.closest && e.target.closest('.lf') && /^lf-(item|note|police)$/.test(e.target.id)) { readForm(); render(); } });
+  document.addEventListener('change', e => { if (L && e.target && e.target.closest && e.target.closest('.lf') && /^lf-(item|note|police|call)$/.test(e.target.id)) {
+    if (/^lf-(police|call)$/.test(e.target.id)) { L.manual = true; const o = $(e.target.id === 'lf-police' ? '#lf-call' : '#lf-police'); if (e.target.checked && o) o.checked = false; }   // 손으로 고르면 그대로 · 둘 중 하나만
+    readForm(); render(); } });
   document.addEventListener('input', e => { if (L && e.target && e.target.id === 'lf-num') L.num = e.target.value.replace(/\D/g, '').slice(0, 4); });
   document.addEventListener('keydown', e => { if (L && e.key === 'Enter' && e.target && e.target.id === 'lf-num') { e.preventDefault(); click('numok'); } });
   function click(a, t) {
@@ -275,7 +291,7 @@ export function setupLost(ctx) {
     if (a === 'num') { L.stage = 'num'; draw(); setTimeout(() => { const f = $('#lf-num'); if (f) f.focus(); }, 50); return; }
     if (a === 'back' || a === 'reroom') { L.stage = 'room'; draw(); return; }
     if (a === 'numok') { if (/^\d{3,4}$/.test(L.num)) chooseRoom(L.num); else { L.err = '객실 번호 3~4자리를 넣어 주세요.'; draw(); } return; }
-    if (a === 'cat') { L.cat = t.getAttribute('data-c'); L.police = L.cat === '귀중품' ? true : (L.ai && L.ai.police && L.ai.cat !== '귀중품' ? L.police : false); render(); return; }
+    if (a === 'cat') { L.cat = t.getAttribute('data-c'); if (L.manual) { if (L.cat === '귀중품') { L.police = true; L.call = false; } } else autoGrade(); render(); return; }
     if (a === 'share') { share(); return; }
     if (a === 'save') { L.err = ''; if (L.stage === 'done') { L.saving = false; L.saved = false; L.savedP = null; } onlySave(); return; }
     if (a === 'dl') { if (L.card) { const x = document.createElement('a'); x.href = L.card.url; x.download = '습득물_' + noOf() + '.jpg'; document.body.appendChild(x); x.click(); x.remove(); } return; }
