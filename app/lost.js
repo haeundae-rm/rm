@@ -297,8 +297,8 @@ export function setupLost(ctx) {
     if (a === 'dl') { if (L.card) { const x = document.createElement('a'); x.href = L.card.url; x.download = '습득물_' + noOf() + '.jpg'; document.body.appendChild(x); x.click(); x.remove(); } return; }
     if (a === 'next') { L = null; pick(); return; }
   }
-  function close() {
-    if (L && L.stage === 'card' && !L.saved && !confirm('아직 접수 안 했어요. 닫을까요?')) return;
+  async function close() {
+    if (L && L.stage === 'card' && !L.saved && !(await UI.ask('아직 접수 안 했어요. 닫을까요?'))) return;
     try { if (rec) rec.abort(); } catch (e) {}
     closeLostCam(); L = null; ctx.closeDlg();
   }

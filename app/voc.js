@@ -223,7 +223,7 @@ export function setupVoc(ctx) {
     };
     fin().catch(e => say('저장하지 못했어요: ' + (e && e.message || e)));
   }
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     if (!ctx.isAdm()) return;
     const b = e.target.closest && e.target.closest('[data-vparse],[data-vsave],[data-vforce],[data-vcancel],[data-vtab],[data-vm],[data-vy],[data-vcsv],[data-resp],[data-vdel],[data-vmaid]');
     if (!b) return;
@@ -248,7 +248,7 @@ export function setupVoc(ctx) {
     }
     if (b.hasAttribute('data-vmaid') && vid) {
       const x = (docs || []).filter(d => d.id === vid)[0]; if (!x) return;
-      const n = window.prompt(x.room + '호 정비자 이름 (비우면 정비자 없음)', x.maid || '');
+      const n = await UI.input(x.room + '호 정비자 이름 (비우면 정비자 없음)', x.maid || '');
       if (n === null) return;
       const upd = Object.assign({}, x, { maid: n.trim(), maidHow: n.trim() ? '관리자 지정' : '', maidDay: x.maidDay || x.ci || '', maidAt: 0 }); delete upd.id;
       S.set('voc/' + vid, upd).catch(err => say('저장하지 못했어요: ' + (err && err.message || err)));
