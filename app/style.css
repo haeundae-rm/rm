@@ -724,6 +724,9 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 .lf-cats button{min-height:46px;border-radius:12px;border:1.5px solid #DCE2EA;background:#fff;font-weight:800}
 .lf-cats button[aria-pressed="true"]{background:#1D3A6E;border-color:#1D3A6E;color:#fff}
 .lf-ck{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#B23A48}.lf-ck input{width:22px;height:22px}
+/* 12/5 🏷 경찰 인계 / 사전 연락 필요 */
+.lf-grade{display:flex;flex-direction:column;gap:8px;border:1.5px solid #E5E8EE;border-radius:12px;padding:10px;background:#FAFBFD}.lf-ck.c{color:#1D4ED8}
+.lf-gl{margin:0;padding:8px 10px;border-radius:10px;background:#FDEDEF;color:#B23A48;font-weight:900;font-size:14px}.lf-gl.c{background:#E6F0FF;color:#1D4ED8}
 .lf-kakao{min-height:62px;border-radius:16px;border:0;background:#FEE500;color:#191600;font-weight:900;font-size:19px}
 .lf-kakao:disabled{opacity:.5}
 .lf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}

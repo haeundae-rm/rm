@@ -1,5 +1,5 @@
 // 🧳 습득물 사진 판독 (2026-11-22) — 인스펙션 AI(hub/insp/ai.js)와 같은 Firebase AI Logic · App Check · 모델 설정(meta/insp_ai)
-// 사진 → { item: '무선 이어폰 (흰색)', cat: '귀중품', police: true, room: '', conf }
+// 사진 → { item: '무선 이어폰 (흰색)', cat: '귀중품', police: true, call: false, room: '', conf }  (12/5 call = 사전 연락 필요)
 // 실패하면 null → 메이드 화면은 품목을 손으로 적게 (접수는 막지 않음). 시험: window.__fakeLostAI = async () => ({...})
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0/';
 const MODELS = ['gemini-3.5-flash', 'gemini-2.5-flash'];
@@ -17,11 +17,12 @@ cat (하나만):
 - 파손주의: 유리·병(술병·와인)·도자기·깨지기 쉬운 것
 - 음식: 먹거나 마시는 것 (냉장 보관)
 - 기타: 충전기·세면도구·장난감·그 밖
-police: 카드·신분증·여권·현금·지갑, 또는 고가품이면 true (못 찾아가면 경찰 인계 대상)
+police (경찰 인계 품목 = 귀중품, 못 찾아가면 경찰 인계): 카드류·신분증·여권·현금·지갑, 명품 브랜드 제품(가방·지갑·시계·액세서리 등, 옷은 제외), 고가로 보이는 전자제품(휴대폰·태블릿·노트북·게임기·카메라·스마트워치·무선 이어폰), 귀금속이면 true
+call (사전 연락 필요 = 고객에게 먼저 연락): police 가 아니면서 외투(코트·패딩·점퍼·자켓 등), 명품 브랜드 옷(티셔츠 등), 또는 사진으로 누가 봐도 고가로 보이는 물건이면 true. police 가 true 면 call 은 false. 흔하고 값싼 물건은 false
 room: 사진에 객실 번호판이 보이면 숫자 3~4자리, 아니면 ""
 conf: 0~1 (잘 안 보이면 낮게)
 
-JSON 하나만 답하세요: {"item":"무선 이어폰 (흰색)","cat":"귀중품","police":true,"room":"","conf":0.8}`;
+JSON 하나만 답하세요: {"item":"무선 이어폰 (흰색)","cat":"귀중품","police":true,"call":false,"room":"","conf":0.8}`;
 
 let modelP = null, cfg = null, lastErr = '';
 export const aiErr = () => lastErr;
@@ -58,7 +59,8 @@ export function clean(o) {
   o = o && typeof o === 'object' ? o : {};
   const cat = CATS.indexOf(String(o.cat || '').trim()) >= 0 ? String(o.cat).trim() : '기타';
   const item = String(o.item || '').replace(/[.。]$/, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  return { item, cat, police: !!o.police || cat === '귀중품', room: String(o.room || '').replace(/\D/g, '').slice(0, 4), conf: Math.max(0, Math.min(1, Number(o.conf) || 0)) };
+  const police = !!o.police || cat === '귀중품';
+  return { item, cat, police, call: !police && !!o.call, room: String(o.room || '').replace(/\D/g, '').slice(0, 4), conf: Math.max(0, Math.min(1, Number(o.conf) || 0)) };
 }
 /** b64 = 긴 쪽 1024 JPEG base64 (lost.js 가 만듦) */
 export async function readLost(b64) {
