@@ -1,6 +1,6 @@
 // 📋 앱 정비보고서 → 메이드 휴대폰 연결 시험 (2026-11-27) — node test/rsync_app_test.mjs  (가명)
 //   appData(jbr 한 날) → engine makeRows → planSync: 엑셀 때와 같은 결과 · 바뀐 방만 · 손으로 바꾼 방 · 완료 방 보호
-import { appData, planSync, THEME_ROOMS, srvLiveOf, ginOf, opLines } from '../app/rsync.js';
+import { appData, planSync, THEME_ROOMS, srvLiveOf, ginOf, opLines, impOfNote } from '../app/rsync.js';
 import { _test } from '../app/engine.js';
 let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); c ? pass++ : fail++; };
 const DAY = '2026-11-28';
@@ -50,6 +50,16 @@ p = planSync(_test.makeRows(appData(d6), DAY).rows, st({ info: { '501': { tags: 
 ok(p.ops.length === 0 && p.diff.some(x => x.room === '501' && /관리자/.test(x.why)), '담당 없는 방(601) 안 넘김 · 관리자가 고친 방(501)은 다른 점으로');
 // 안내 줄이 60자 넘어도 「입실」은 남음
 ok(ginOf('입실 17시 · ' + 'x'.repeat(80)) === '17시' && ginOf('입실 시간 추후 공지') === '' && ginOf('고객 외출 시 정비 · 입실 16:30') === '16:30', 'ginOf: 입실 시각 읽기');
+// ❗ 중요 메모 (12/5): 정비보고서 「*」 메모 → 안내 줄 맨 앞 「❗…」 · 넣고 빼면 메이드 휴대폰으로 넘어감 · 없는 방은 그대로
+{ const d3 = JSON.parse(JSON.stringify(doc)); d3.r['401'][2] = '*손님 알레르기 · 베개 교체'; d3.r['402'][3] = '일반 메모\n＊ 수건 4장 추가';
+  const rows3 = _test.makeRows(appData(d3), DAY).rows, nt = room => (rows3.find(x => x[2] === room) || [])[4] || '';
+  ok(/^❗손님 알레르기, 베개 교체/.test(nt('401')) && /^❗수건 4장 추가/.test(nt('402')) && !/❗/.test(nt('403')), '안내 줄 맨 앞 ❗: ' + nt('401') + ' / ' + nt('402'));
+  p = planSync(rows3, st()); const sh = p.ops.filter(o => o.k === '표시').map(o => o.room).sort();
+  ok(sh.join(',') === '401,402' && p.ops.every(o => o.k === '표시') && /^❗/.test(p.ops[0].note), '❗ 넣은 방만 넘김: ' + sh.join(','));
+  const st3 = st({ maids: maidsOf(rows3) }); ok(planSync(rows3, st3).ops.length === 0, '넘긴 뒤엔 같음 (다시 안 넘김)');
+  const p4 = planSync(rows0, st3); ok(p4.ops.filter(o => o.k === '표시').map(o => o.room).sort().join(',') === '401,402' && !/❗/.test(p4.ops[0].note), '「*」 지우면 ❗ 빼서 넘김');
+  const long = '입실 17시 · 고객 외출 시 정비 · VIP 우선 정비 · ' + 'x'.repeat(30) + ' · ❗' + 'y'.repeat(50);
+  ok(impOfNote(long) === impOfNote(impOfNote(long) ? '입실 17시 · ' + impOfNote(long) : '') && /^❗y/.test(impOfNote(long)), '60자 넘어도 ❗ 는 입실 다음 맨 앞 · 잘린 글자로 비교'); }
 // ☁ 서버 반영 (11/28): 서버가 live 로 5분 안에 소식 → PC 연결 창은 쉼
 const T = Date.parse('2026-11-28T10:00:00+09:00');
 ok(srvLiveOf({ runMode: 'live', state: 'ok', at: T - 60e3 }, T) && !srvLiveOf({ runMode: 'shadow', state: 'ok', at: T - 60e3 }, T) && !srvLiveOf({ runMode: 'live', state: 'ok', at: T - 6 * 60e3 }, T) && !srvLiveOf({ runMode: 'live', state: 'off', at: T }, T) && srvLiveOf({ runMode: 'live', state: 'hold', at: { toMillis: () => T } }, T) && !srvLiveOf(null, T),
