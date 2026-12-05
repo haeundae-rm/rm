@@ -3,15 +3,15 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.04-4';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.05-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.04-4';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.04-4';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.04-4';   // 🎂 생일 축하 화면 (2026-12-04)
-import './autoreload.js?v=2026.12.04-4';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.05-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.05-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.05-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import './autoreload.js?v=2026.12.05-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.04-4';
+const APP_VER = '2026.12.05-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -496,7 +496,8 @@ function memoRest(x) { return String(x.memo || '').replace(/(무재실\s*)?\d{1,
 // 12/3 소장님: 단체 입실 시간(「입실 17시」)을 눈에 띄게 — 허브 격자 검정 테두리와 같은 검정 테두리 칩 · 맨 앞 (소리 · 알림은 없음)
 function ntHtml(s) {
   const L = String(s || '').split(' · ').filter(Boolean), g = L.filter(t => /^입실 /.test(t) && !/^입실 시간 추후/.test(t));
-  return g.map(t => '<b class="gin">' + esc(t.slice(3)) + ' 입실</b>').join('') + esc(L.filter(t => g.indexOf(t) < 0).join(' · '));
+  const im = L.filter(t => /^❗/.test(t));   // 12/5 소장님: 정비보고서 「*」 중요 메모 = 붉은 굵은 글씨 · 맨 앞 줄
+  return g.map(t => '<b class="gin">' + esc(t.slice(3)) + ' 입실</b>').join('') + im.map(t => '<b class="imp">❗ ' + esc(t.slice(1)) + '</b>').join('') + esc(L.filter(t => g.indexOf(t) < 0 && im.indexOf(t) < 0).join(' · '));
 }
 function noteRest(x) { return String(x.note || '').split(' · ').filter(s => !/(까지 우선 정비|사이 정비|이후 정비)$/.test(s)).join(' · '); }
 const justDone = {}, lastRem = {}, shown = {}, finArmed = {};
