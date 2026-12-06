@@ -1,6 +1,6 @@
 /* 정비 레포트 새 앱 — 지금 앱(Index.html)과 같은 모양 그대로 + 저장 상태 띠·관리자 로그인 등 새 부분 (맨 아래) */
 :root{
-  --bg:#F3F5F8; --surface:#FFFFFF; --ink:#16202C; --muted:#5E6B7A; --line:#D9DFE7;
+  --bg:#F4F6F9; --surface:#FFFFFF; --ink:#111827; --muted:#4B5563; --line:#E0E5EC; --gold:#C8A96A;
   --done:#2E7D4F; --done-soft:#E2F2E8; --issue:#B23A48; --issue-soft:#FBEBED; --navy:#10233F; --warn:#B23A48; --accent:#1F5FA8;
   --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -19,7 +19,7 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45}
 button{font-family:inherit}
-.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;border-bottom:3px solid var(--gold);padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
 .top-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .top h1{margin:0;font-size:17px;font-weight:900}
 .top .date{font-size:13px;opacity:.8}
@@ -376,7 +376,7 @@ body{font-variant-numeric:tabular-nums}
 .sync{color:var(--muted);opacity:1}
 .mw-btn{background:var(--tile);color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 25%,transparent)}
 .mw-btn .dot{border-color:var(--surface)}
-body.adm .top{background:var(--navy);color:#fff;border-bottom:0}
+body.adm .top{background:var(--navy);color:#fff;border-bottom:3px solid var(--gold)}
 body.adm .top h1,body.adm .top .date,body.adm .sync{color:#fff}
 body.adm .top .date,body.adm .sync{opacity:.8}
 body.adm .mechip{background:#fff;color:var(--navy)}
