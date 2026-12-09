@@ -52,7 +52,7 @@ export function sheet(doc, me, esc) {
   const rows = (doc.rows || []).map(r => {
     const my = m.a.indexOf(r.f) >= 0 || m.b.indexOf(r.f) >= 0 || m.l.indexOf(r.f) >= 0;
     const ln = r.use ? '<span class="fluse">' + esc(r.use) + '</span>' : (r.linen || []).map(nm).join(', ');
-    return '<div class="flr' + (my ? ' me' : '') + '"><span class="flf">' + esc(r.f) + (fx.indexOf(r.f) >= 0 ? '<small>고정</small>' : '') + '</span>' +
+    return '<div class="flr' + (my ? ' me' : '') + '"><span class="flf">' + esc(r.f) + '층' + (fx.indexOf(r.f) >= 0 ? '<small>고정</small>' : '') + '</span>' +
       '<span class="flk">' + nm(r.a) + '</span><span class="flk">' + (nb.indexOf(r.f) >= 0 ? '<span class="flno">—</span>' : nm(r.b)) + '</span><span class="fll">' + ln + '</span></div>';
   }).join('');
   const notes = (doc.notes || []).map(n => '<p>※ ' + esc(n) + '</p>').join('');
