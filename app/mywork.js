@@ -171,7 +171,7 @@ export function setupMyWork(ctx) {
     const now = mw.data.thisYm, list = []; let tot = 0;
     for (let k = MW_FROM; k <= now; k = shift(k, 1)) { list.push(k); tot += Number(L.mo[k] || 0); }
     const yrs = list.length && list[0].slice(0, 4) !== now.slice(0, 4);
-    const chips = list.slice(-12).map(k => { const v = L.mo[k] || 0; return '<span class="' + (v ? '' : 'z') + '">' + (yrs ? k.slice(2, 4) + '년 ' : '') + Number(k.slice(5)) + '월 ' + fmt(v) + '</span>'; }).join('');
+    const chips = list.slice(-12).map(k => { const v = L.mo[k] || 0; return '<span class="mw-mo' + (v ? '' : ' z') + '"><i>' + (yrs ? k.slice(2, 4) + '년 ' : '') + Number(k.slice(5)) + '월</i><b>' + fmt(v) + '개</b></span>'; }).join('');
     return '<div class="mw-cum">' + Number(MW_FROM.slice(5)) + '월부터 쓴 연차 <b>' + fmt(tot) + '</b>개</div>' + chips;
   }
   function fmt(v) { return String(Math.round(Number(v || 0) * 10) / 10); }
