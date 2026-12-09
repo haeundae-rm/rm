@@ -120,7 +120,7 @@ export function setupMyWork(ctx) {
         (L.pre ? '<div class="mw-pre">연차 선지급제 · 매달 1개는 급여로 정산돼요</div>' : '') +
         '<div class="mw-mons">' + yearMonths(L) + '</div>' +
         (L.unpaid ? '<p class="mw-note">올해 무급 휴무 ' + fmt(L.unpaid) + '일</p>' : '') +
-        '<p class="mw-note">' + Number(d.today.slice(5, 7)) + '월 ' + Number(d.today.slice(8)) + '일 기준 · 이번 달 사용분은 월말에 반영돼요. 숫자가 이상하면 소장님께 말씀해 주세요.</p>' +
+        '<p class="mw-note">' + Number(d.today.slice(5, 7)) + '월 ' + Number(d.today.slice(8)) + '일 기준 · 달별 사용은 월말 근태현황 확정 뒤 반영돼요. 숫자가 이상하면 소장님께 말씀해 주세요.</p>' +
         (L.apps && L.canApply ? '<button class="mw-apply" data-mw="apply">✍ 연차 · 무급 휴가 신청하기</button>' : '') +
         appsHtml(L.apps || []) + '</div>';
     } else h += '<div class="mw-card"><h3>내 연차</h3><p class="mw-note" style="margin:0">연차 정보가 아직 연결되지 않았어요. 소장님께 문의해 주세요.</p></div>';
@@ -164,7 +164,16 @@ export function setupMyWork(ctx) {
     return h + '<p class="mw-note">정비보고서 배정 유닛(로얄 2) 기준 참고 숫자예요. ' + (s.cur ? '특근은 달이 끝나야 정해져요. ' : '') + '확정 숫자는 월 결산 기준이에요.' +
       (s.known ? '' : ' (이 해 공휴일 목록이 아직 없어요)') + '</p></div>';
   }
-  function yearMonths(L) { let h = ''; const lastM = Number(mw.data.today.slice(5, 7)); for (let m = 1; m <= lastM; m++) { const v = L.months[L.year + '-' + ('0' + m).slice(-2)] || 0; h += '<span class="' + (v ? '' : 'z') + '">' + m + '월 ' + fmt(v) + '</span>'; } return h; }
+  // 12/9 소장님: 달별 사용 개수는 12월(앱 근태현황 기준 시작)부터 해를 넘겨도 쌓아서 보여 줌 · 사용 날짜는 안 보여 줌 (연차대장 = 근태현황 확정 · 고침이 바로 반영)
+  const MW_FROM = '2026-12';
+  function yearMonths(L) {
+    if (!L.mo) { let h = ''; const lastM = Number(mw.data.today.slice(5, 7)); for (let m = 1; m <= lastM; m++) { const v = L.months[L.year + '-' + ('0' + m).slice(-2)] || 0; h += '<span class="' + (v ? '' : 'z') + '">' + m + '월 ' + fmt(v) + '</span>'; } return h; }
+    const now = mw.data.thisYm, list = []; let tot = 0;
+    for (let k = MW_FROM; k <= now; k = shift(k, 1)) { list.push(k); tot += Number(L.mo[k] || 0); }
+    const yrs = list.length && list[0].slice(0, 4) !== now.slice(0, 4);
+    const chips = list.slice(-12).map(k => { const v = L.mo[k] || 0; return '<span class="' + (v ? '' : 'z') + '">' + (yrs ? k.slice(2, 4) + '년 ' : '') + Number(k.slice(5)) + '월 ' + fmt(v) + '</span>'; }).join('');
+    return '<div class="mw-cum">' + Number(MW_FROM.slice(5)) + '월부터 쓴 연차 <b>' + fmt(tot) + '</b>개</div>' + chips;
+  }
   function fmt(v) { return String(Math.round(Number(v || 0) * 10) / 10); }
   function kDate(s) { const p = s.split('-').map(Number); return p[0] + '년 ' + p[1] + '월 ' + p[2] + '일'; }
   function wk(s) { const p = s.split('-').map(Number); return WD[new Date(p[0], p[1] - 1, p[2]).getDay()]; }

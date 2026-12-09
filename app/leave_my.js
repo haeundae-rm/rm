@@ -136,7 +136,7 @@ export function makeLeaveApi(S, uidOf) {
     if (p && p.target) {
       const [rs, apps] = await Promise.all([myRecs(p.pid), myApps(p.pid)]);
       const b = L.balance(p, rs, today);
-      leave = { gen: b.gen, used: b.used, paid: b.paid, remain: b.remain, next: b.next, pre: !!p.pre, year: today.slice(0, 4), months: b.yUsed, unpaid: b.yUnpaid, hire: p.hire };
+      leave = { gen: b.gen, used: b.used, paid: b.paid, remain: b.remain, next: b.next, pre: !!p.pre, year: today.slice(0, 4), months: b.yUsed, mo: Object.keys(b.months).reduce((o, k) => { if (b.months[k].used) o[k] = L.r1(b.months[k].used); return o; }, {}), unpaid: b.yUnpaid, hire: p.hire };
       const sorted = apps.slice().sort((a, c) => (a.at || 0) - (c.at || 0));
       leave.apps = sorted.slice(-20).reverse().map(a => Object.assign(pub(a), { name: p.name }));
       leave.busy = await busy(p.pid, apps);
