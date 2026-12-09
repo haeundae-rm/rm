@@ -5,14 +5,14 @@
   --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   --t-vip:#1E8E3E; --t-grp:#D93025; --t-stay:#E8710A; --t-pink:#D6338A; --t-theme:#F4C20D; --t-duty:#3BA7E0;
-  --t-due:#10233F; --t-ext:#8D7B6A; --t-room:#117A75; --t-royal:#5B4FCF; --t-set:#6B7785; --t-care:#8A4B12;
+  --t-due:#10233F; --t-ext:#8D7B6A; --t-room:#117A75; --t-royal:#5B4FCF; --t-set:#6B7785; --t-care:#8A4B12; --t-smell:#6E4BB0; --t-fac:#8A5A1E; --t-pick:#127A66;
   --stamp:#1B3A6B; --warn-red:#C62828;
 }
 @media (rm-light-only){:root{
   --bg:#0E141C; --surface:#17202B; --ink:#E8EDF3; --muted:#9AA7B6; --line:#2A3644;
   --done:#5CC28A; --done-soft:#173326; --issue:#F07A88; --issue-soft:#3A1D23; --navy:#0A1830; --warn:#F07A88; --accent:#7FB0E8;
   --t-vip:#34A853; --t-grp:#EA4335; --t-stay:#F28B30; --t-pink:#E85AA5; --t-theme:#F4C20D; --t-duty:#5BC0F0;
-  --t-due:#C9D6E8; --t-ext:#B8A898; --t-room:#5CC9C2; --t-royal:#9A90F0; --t-set:#9AA7B6; --t-care:#E0A060;
+  --t-due:#C9D6E8; --t-ext:#B8A898; --t-room:#5CC9C2; --t-royal:#9A90F0; --t-set:#9AA7B6; --t-care:#E0A060; --t-smell:#B9A2F0; --t-fac:#E2B67A; --t-pick:#6CD3BE;
   --stamp:#6F9BE0; --warn-red:#FF6B6B; color-scheme:dark}}
 *{box-sizing:border-box}
 :root{color-scheme:light}  /* 휴대폰 다크 모드와 관계없이 항상 밝은 화면 */
@@ -98,6 +98,7 @@ main{padding:16px 16px 56px;max-width:760px;margin:0 auto;display:flex;flex-dire
 .tag{font:700 13px var(--f-body);padding:3px 9px;border-radius:99px;color:#fff;background:var(--c)}
 .tag.light{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
 .tag.dk{color:#1A2530}
+.tag.care{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);overflow-wrap:anywhere}   /* 12/9 주의 내용 칩 (악취 · 담배 등) */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .panel{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .panel h3{margin:0;font-size:20px;font-weight:900}

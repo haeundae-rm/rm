@@ -3,16 +3,16 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.09-4';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.09-5';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.09-4';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.09-4';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.09-4';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.09-4';   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.09-4';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.09-5';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.09-5';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.09-5';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.09-5';   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.09-5';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.09-4';
+const APP_VER = '2026.12.09-5';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -100,7 +100,13 @@ function tagHtml(t, label) {
   const k = tagKey(t), nm = String(t).indexOf(':') > 0 ? String(t).slice(String(t).indexOf(':') + 1) : '';
   return '<span class="tag' + (LIGHT[k] ? ' light' : '') + (DARKTXT[k] ? ' dk' : '') + '" style="--c:var(' + (TAGC[k] || '--t-set') + ')">' + esc(label || (nm ? k + ' · ' + nm : k)) + '</span>';
 }
-function tagsHtml(x) { return (ROYAL[x.room] ? tagHtml('로얄', '로얄 · 2실') : '') + x.tags.filter(t => t !== '14시까지' && t !== '마감').map(t => tagHtml(t, '')).join(''); }
+// 🏷 주의 내용 칩 (12/9 소장님 「주의라는 칩을 언급한 내용으로」): 안내 줄의 「악취 담배」 「시설 샤워기·비데」 「회수 다리미」 「주의 에어컨 고장」 → 옅은 색 칩
+//   내용 칩이 있거나 ❗ 중요 메모가 있으면 빈 「주의」 칩은 숨김 (관리자가 「주의」만 고른 방은 그대로)
+const CARE_RX = /^(악취|시설|회수|주의)(?: |$)/, CAREC = { 악취: '--t-smell', 시설: '--t-fac', 회수: '--t-pick', 주의: '--t-care' };
+function careItems(x) { return String(x.note || '').split(' · ').filter(t => CARE_RX.test(t)); }
+function careHtml(t) { const k = t.split(' ')[0], b = t.slice(k.length).trim(); return '<span class="tag care" style="--c:var(' + CAREC[k] + ')">' + esc(b ? k + ' · ' + b : k) + '</span>'; }
+function tagsHtml(x) { const cr = careItems(x), hide = cr.length || String(x.note || '').split(' · ').some(t => /^❗/.test(t));
+  return (ROYAL[x.room] ? tagHtml('로얄', '로얄 · 2실') : '') + x.tags.filter(t => t !== '14시까지' && t !== '마감' && !(hide && tagKey(t) === '주의')).map(t => tagHtml(t, '')).join('') + cr.map(careHtml).join(''); }
 function sortRooms(m) { return m.rooms.slice().sort((a, b) => Number(a.room) - Number(b.room)); }
 function errText(e) {
   const c = String(e && e.code || '');
@@ -500,7 +506,7 @@ function memoRest(x) { return String(x.memo || '').replace(/(무재실\s*)?\d{1,
 function ntHtml(s) {
   const L = String(s || '').split(' · ').filter(Boolean), g = L.filter(t => /^입실 /.test(t) && !/^입실 시간 추후/.test(t));
   const im = L.filter(t => /^❗/.test(t));   // 12/5 소장님: 정비보고서 「*」 중요 메모 = 붉은 굵은 글씨 · 맨 앞 줄
-  return g.map(t => '<b class="gin">' + esc(t.slice(3)) + ' 입실</b>').join('') + im.map(t => '<b class="imp">❗ ' + esc(t.slice(1)) + '</b>').join('') + esc(L.filter(t => g.indexOf(t) < 0 && im.indexOf(t) < 0).join(' · '));
+  return g.map(t => '<b class="gin">' + esc(t.slice(3)) + ' 입실</b>').join('') + im.map(t => '<b class="imp">❗ ' + esc(t.slice(1)) + '</b>').join('') + esc(L.filter(t => g.indexOf(t) < 0 && im.indexOf(t) < 0 && !CARE_RX.test(t)).join(' · '));   // 12/9 주의 내용은 칩으로
 }
 function noteRest(x) { return String(x.note || '').split(' · ').filter(s => !/(까지 우선 정비|사이 정비|이후 정비)$/.test(s)).join(' · '); }
 const justDone = {}, lastRem = {}, shown = {}, finArmed = {};
@@ -508,7 +514,7 @@ function isDirty(room) { return (data.dirty || []).indexOf(room) >= 0; }
 function roomCard(m, x, isTeam) {
   const r = recOf(recWho(m, x), x.room), cls = r ? ' done' : (isDirty(x.room) ? ' dirty' : '');
   const hot = !r && x.due && x.due <= addMin(nowHM(), 60) ? ' duehot' : '';
-  const pri = !r && (x.due || x.after) ? ' pri' : '', nt = noteRest(x), mm = memoRest(x);
+  const pri = !r && (x.due || x.after) ? ' pri' : '', nt = noteRest(x).split(' · ').filter(t => !CARE_RX.test(t)).join(' · '), mm = memoRest(x);
   const po = !r ? prioOf(x.room) : null, poCls = po ? ' prio2' : '';
   const lt = !r ? lateOf(x.room) : null, ltCls = lt ? (lt.out ? (Date.now() - (lt.outAt || 0) < 90 * 60000 ? ' lateout' : '') : ' late') : '';
   const key = RK(recWho(m, x), x.room), pop = r && justDone[key] === 1;
@@ -1151,7 +1157,7 @@ function drawDlg() {
     if (!x) { dlg = null; el.innerHTML = ''; return; }
     const r = recOf(m.name, x.room);
     body = '<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="rno">' + esc(x.room) + '</span>' + (dlg.proxy ? '<span class="rec">' + esc(m.name) + ' 님 객실 · 관리자 대신 처리</span>' : '') + '</div>' +
-      ((x.tags.length || x.note || x.memo || x.after || ROYAL[x.room]) ? '<div class="info">' + (x.tags.length || x.after || ROYAL[x.room] ? '<div class="tags">' + tagsHtml(x) + '</div>' : '') + (x.note ? '<div class="nt">' + ntHtml(x.note) + '</div>' : '') + (x.memo ? '<div class="mm">메모 · ' + esc(x.memo) + '</div>' : '') + '</div>' : '');
+      ((x.tags.length || x.note || x.memo || x.after || ROYAL[x.room]) ? '<div class="info">' + (x.tags.length || x.after || ROYAL[x.room] ? '<div class="tags">' + tagsHtml(x) + '</div>' : '') + (x.note && ntHtml(x.note) ? '<div class="nt">' + ntHtml(x.note) + '</div>' : '') + (x.memo ? '<div class="mm">메모 · ' + esc(x.memo) + '</div>' : '') + '</div>' : '');
     const memoBox = '<textarea id="memo" maxlength="300" placeholder="객실 특이사항 메모 (선택) · 본인 메모나 관리자에게 전달할 내용">' + esc(dlg.memo || '') + '</textarea><p class="hint">' + (r ? '' : '메모는 아래 완료 버튼을 누를 때 같이 저장돼요. ') + '객실 하자·악취 등 접수는 지금처럼 카톡·전화로 해 주세요.</p>';
     if (r && !dlg.edit) {
       body += '<h3>자가인스펙션 확인 · 정비 완료</h3><p class="rec">' + (isAdm ? '<b>' + hm(r.at) + '</b> · ' : '') + esc(r.maid) + (r.proxy ? ' (관리자 대신)' : '') + (r.issues.length ? ' · 이상: <b>' + esc(r.issues.join(', ')) + '</b>' : ' · 4개 항목 모두 확인') + (r.memo ? '<br>메모: ' + esc(r.memo) : '') + '</p>' +
