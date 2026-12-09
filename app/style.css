@@ -844,3 +844,22 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 .flpanel .flupd{font-size:12px}
 @media (min-width:600px){.flr{grid-template-columns:64px 1fr 1fr 1.6fr;font-size:16px}.flr .fll{font-size:14px}}
 .flr .flk{word-break:keep-all}
+/* 🕘 출퇴근 (12/9): 출근 전 = 남색 테두리 큰 [출근하기] · 출근 뒤 = 한 줄 (출근 시각 · 퇴근) · 정비 끝 = 초록 큰 [오늘 끝! 퇴근하기] */
+.clkband{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
+.clkband.need{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface));padding:10px 12px}
+.clkh b{display:block;font-size:17px;font-weight:900;color:var(--accent)}
+.clkh small{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.clkr{display:flex;align-items:center;gap:8px;min-height:40px}
+.clkn{flex:1;font-weight:800;font-size:15px}
+.clkn small{color:#7A5400;font-size:12px}
+.clkr.off .clkn{color:var(--muted)}
+.clkin{min-height:52px;padding:0 22px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:900 17px var(--f-body);cursor:pointer}
+.clkr.need .clkin{flex:0 0 auto}
+.clkout{min-height:40px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:800 15px var(--f-body);cursor:pointer}
+.clkout.big{min-height:52px;border:0;background:var(--done);color:#fff;font:900 17px var(--f-body);padding:0 18px}
+.clkdone{font-weight:800;color:var(--done);font-size:14px}
+.clkx{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);font:700 13px var(--f-body);cursor:pointer}
+.clklate{margin:0;padding:6px 8px;border-radius:8px;background:#FFF6D6;color:#5A4300;font-size:13px;font-weight:700}
+.band.clkpast{background:#FFF6D6;border:1.5px solid #E7C46A;color:#5A4300}
+.band.clkpast b{display:block;color:#5A4300}
+.band.clkpast button.go{background:var(--accent);color:#fff}

@@ -3,16 +3,17 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.09-6';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.09-7';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.09-6';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.09-6';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.09-6';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.09-6';   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.09-6';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.09-7';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.09-7';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.09-7';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.09-7';
+import { setupClock } from './clockui.js?v=2026.12.09-7';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.09-7';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.09-6';
+const APP_VER = '2026.12.09-7';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -126,7 +127,7 @@ S.onUser(u => {
   if (!u) { S.signInAnon().catch(e => { $('#main').innerHTML = '<div class="notice"><strong>처음 연결하지 못했어요.</strong><br>인터넷을 켜고 앱을 다시 열어 주세요.<br><small>' + esc(errText(e)) + '</small></div>'; }); return; }
   start();
 });
-function stopAll() { subs.concat(meSubs).forEach(f => { try { f(); } catch (e) {} }); subs = []; meSubs = []; try { VOC.stop(); } catch (e) {} try { DR.stop(); } catch (e) {} try { RS.stop(); } catch (e) {} }
+function stopAll() { subs.concat(meSubs).forEach(f => { try { f(); } catch (e) {} }); subs = []; meSubs = []; try { CK.stop(); } catch (e) {} try { VOC.stop(); } catch (e) {} try { DR.stop(); } catch (e) {} try { RS.stop(); } catch (e) {} }
 function start() {
   stopAll();
   isAdm = ADMINS.some(a => isAdmUser(a, user));
@@ -144,6 +145,7 @@ function start() {
   subs.push(S.listenDoc('meta/late_' + today, d => { lateDoc = d; update(); setTimeout(lateCheck, 0); }, () => {}));   // 🟣 늦은 퇴실
   subs.push(S.listenDoc('meta/prio_' + today, d => { prioDoc = d; update(); setTimeout(prioCheck, 0); }, () => {}));   // 화면이 꺼져 있으면 그리기 예약이 미뤄져서 알림은 바로 (11/27)   // 🟠 우선정비
   subs.push(S.listenDoc('meta/keys', d => { keyCfg = d; update(); }, () => {}));
+  subs.push(CK.watch());   // 🕘 출퇴근 설정 (meta/clock)
   if (!isAdm) subs.push(S.listenDoc('floors/current', d => { floorsDoc = d; update(); if (dlg && dlg.kind === 'floors') drawDlg(); }, () => {}));   // 🛏 층별 담당 (규칙 v39: 등록 휴대폰 읽기)
   if (!isAdm) subs.push(S.listenDoc('meta/meals', d => { meals = d; update(); }, () => {}));   // 🍚 오늘 점심 (2026-11-21, 허브에서 올린 주간 식단)
   subs.push(S.listenDoc('meta/teams', d => {
@@ -181,7 +183,9 @@ function listenMine() {
   meSubs.forEach(f => { try { f(); } catch (e) {} }); meSubs = [];
   myPlan = null; chgDocs = []; recDocs = []; ackDocs = []; roomInfo = {}; infoAsked = {}; acksReady = false; keyDocs = []; keyChk = []; keyRet = [];
   matePlan = null; mateRecDocs = []; mateChgDocs = [];
+  CK.stop();
   if (!me) return;
+  CK.listen(keyMine());   // 🕘 오늘 출퇴근 (본인 + 짝)
   const D = 'days/' + today, nm = me;
   const lost = e => { console.warn('읽기 거절 (등록 해제?)', e); report('읽기', (e && e.code || '') + ' ' + (e && e.message || e)); };
   meSubs.push(S.listenDoc(D + '/plans/' + nm, d => { myPlan = d ? d.rooms || [] : null; update(); }, lost));
@@ -386,6 +390,24 @@ function offline() { return !navigator.onLine || (dayCache && cacheSince && Date
 const vibe = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 const DR = setupDreq({ S, esc, toast: m => toast(m), update: () => update(), vibe: ms => vibe(ms), withTimeout: (p, ms, m) => withTimeout(p, ms, m),
   today: () => today, me: () => me, uid: () => user && user.uid, ver: APP_VER, isDirty: r => isDirty(r), done: (m, x) => !!recOf(recWho(m, x), x.room) });
+// 🕘 출퇴근 (2026-12-09): 화면 · 창 · 누르기는 clockui.js, 셈은 clock.js (허브 출퇴근 이력과 같이 씀)
+const CK = setupClock({ S, esc, toast: m => toast(m), say: m => say(m), vibe: ms => vibe(ms), play: k => play(k), report: (w, m) => report(w, m), errText: e => errText(e),
+  today: () => today, me: () => me, uid: () => user && user.uid, isAdm: () => isAdm, update: () => update(), addDays: (d, n) => addDays(d, n),
+  dlg: () => dlg, setDlg: d => { dlg = d; }, drawDlg: () => drawDlg(), openRoom: room => openRoom(room) });
+let clkLast = null;
+function clkInfo(m, allDone) {
+  const names = m ? (m.team && m.team.length ? m.team.slice() : [m.name]) : keyMine(), rem = {};
+  if (m) m.rooms.forEach(x => { const n = x.own || m.name; if (!recOf(n, x.room)) rem[n] = (rem[n] || 0) + W(x.room); });
+  const nr = keyOn() ? keyNotRet() : [];
+  return (clkLast = { names, rem, allDone: !!allDone, keys: n => nr.filter(d => d.maid === n).map(d => d.floor + '층 ' + (K.KEY_LABEL[d.key] || d.key)) });
+}
+// 메이드가 객실을 열 때 (출근 → 키 → 객실 창 순서)
+function openRoom(room) {
+  const f = K.floorOf(room), ow = ownerOf(room);
+  if (keyOn() && !recOf(ow, room) && !keyAns(f)) dlg = { kind: 'keyneed', floor: f, room };
+  else dlg = { kind: 'room', maid: ow, room };
+  drawDlg();
+}
 const IC = {
   clock: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   bed: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>',
@@ -448,12 +470,12 @@ function render() {
   } else if (!me) { $('#bar').innerHTML = ''; renderPicker(); }
   else if (data.noPlan) {
     $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + sndBtn() + '</div>';
-    $('#main').innerHTML = bands() + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   } else {
     const m = data.maids[0] || null;
     $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + sndBtn() + '</div>';
     if (m) renderMaid(m, false);
-    else $('#main').innerHTML = bands() + '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   }
   if (isAdm || !me || data.noPlan || !data.maids[0]) keyGate(false);
   try { MW.inject(); } catch (e) { console.warn('내 근무 버튼', e); }
@@ -614,7 +636,7 @@ function renderMaid(m, asAdmin) {
   if (!asAdmin) cheer(m, d, t, rem, bump, myPend, prev);
   const dueLeft = m.rooms.filter(x => x.due && !recOf(recWho(m, x), x.room)).sort((a, b) => (a.due < b.due ? -1 : 1));
   const dirtyLeft = m.rooms.filter(x => isDirty(x.room) && !recOf(recWho(m, x), x.room));
-  let html = asAdmin ? '' : bands() + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
+  let html = asAdmin ? '' : bands() + CK.band(clkInfo(m, allDone)) + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
   if (!asAdmin) html += DR.band(m);
   if (!asAdmin) html += prioBand(m) + lateBand(m);
   html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span></div>' : '';
@@ -1220,6 +1242,7 @@ function drawDlg() {
   } else if (k === 'upload') body = upBody();
   else if (k === 'verify') body = vfBody();
   else if (/^key/.test(k)) { body = keyDlgBody(); if (!body) { dlg = null; el.innerHTML = ''; return; } }
+  else if (/^clk/.test(k)) { body = CK.dlgBody(); if (!body) { dlg = null; el.innerHTML = ''; return; } }
   else if (k === 'proxyask') body = '<h3>' + esc(dlg.maid) + ' 님 대신 처리할까요?</h3><p>' + esc(dlg.room) + '호 · 기록에 "관리자 대신"이 표시돼요.</p>' + btns('취소', '대신 처리', true) +
     '<button class="sub rinfo" data-act="rinfo">표시·시간 바꾸기</button>';
   el.innerHTML = '<div class="scrim"' + (k === 'notice' && dlg.must ? '' : ' data-x="1"') + '><div class="' + cls + '">' + body + '</div></div>';
@@ -1269,6 +1292,7 @@ document.addEventListener('click', e => {
   if (at('[data-lostbtn]') && !isAdm && me) { LF.pick(); return; }
   if (at('#sheet')) { onSheet(t, at); return; }
   if (!data) return;
+  if (!isAdm && me && CK.click(at, clkLast)) return;   // 🕘 출근 · 퇴근 버튼
   const pk = at('[data-pick]'); if (pk) { dlg = { kind: 'claim', name: pk.getAttribute('data-pick'), label: pk.getAttribute('data-label') || pk.getAttribute('data-pick') }; drawDlg(); return; }
   if (at('[data-floors]')) { dlg = { kind: 'floors' }; drawDlg(); const r = document.querySelector('.flpanel .flr.me'); if (r) r.scrollIntoView({ block: 'center' }); return; }   // 내 줄이 보이게
   if (at('[data-admin-in]')) { dlg = { kind: 'login', who: 0, pw: '' }; drawDlg(); return; }
@@ -1309,9 +1333,9 @@ document.addEventListener('click', e => {
     const room = rm.getAttribute('data-room');
     if (isAdm && viewMaid) { const ow = ownerOf(room); dlg = recOf(ow, room) ? { kind: 'room', maid: ow, room, proxy: true } : { kind: 'proxyask', maid: ow, room }; drawDlg(); return; }
     if (!isAdm && me) {
-      const f = K.floorOf(room);   // 🔑 이 층 키를 아직 안 알렸으면 먼저 묻고, 답하면 바로 객실 창으로
-      if (keyOn() && !recOf(ownerOf(room), room) && !keyAns(f)) { dlg = { kind: 'keyneed', floor: f, room }; drawDlg(); return; }
-      dlg = { kind: 'room', maid: ownerOf(room), room }; drawDlg();
+      // 🕘 출근 전이면 「출근부터」 (12/9) → 🔑 이 층 키를 아직 안 알렸으면 먼저 묻고, 답하면 바로 객실 창으로
+      if (!recOf(ownerOf(room), room) && CK.blocks(ownerOf(room))) { CK.need(ownerOf(room), room); return; }
+      openRoom(room);
     }
   }
 });
@@ -1322,6 +1346,7 @@ document.addEventListener('pointerdown', e => { downOnScrim = !!(e.target && e.t
 function onSheet(t, at) {
   if (busy) return;
   if (t.getAttribute('data-x') === '1') { if (t.classList.contains('scrim') && !downOnScrim) return; closeDlg(); return; }
+  if (!isAdm && me && CK.click(at, clkLast)) return;   // 🕘 출퇴근 창
   const os = at('[data-inst-os]'); if (os && dlg && dlg.kind === 'instguide') { dlg.os = os.getAttribute('data-inst-os'); drawDlg(); return; }
   if (at('[data-inst-poster]')) { const pn = instPoster(dlg.os); if (pn) openNotice(pn, false); return; }
   const wh = at('[data-who]'); if (wh && dlg && dlg.kind === 'login') { const pw = $('#apw'); dlg.pw = pw ? pw.value : ''; dlg.who = Number(wh.getAttribute('data-who')); drawDlg(); return; }
