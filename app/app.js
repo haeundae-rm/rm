@@ -3,15 +3,16 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.09-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.09-4';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.09-2';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.09-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.09-2';   // 🎂 생일 축하 화면 (2026-12-04)
-import './autoreload.js?v=2026.12.09-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.09-4';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.09-4';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.09-4';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.09-4';   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.09-4';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.09-2';
+const APP_VER = '2026.12.09-4';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -54,6 +55,7 @@ let roomInfo = {}, infoAsked = {}, infoDocs = {}, pastAcks = {}, dirtyDoc = null
 let data = null, recs = {}, pend = {}, dlg = null, busy = false, viewMaid = null;
 let subs = [], meSubs = [], newVer = '';
 // 🔑 플로어키 (2026-11-19): meta/keys = 시작 날짜 · 끄기 스위치 · 안내 문구, keyDocs = 오늘 키 줄 (같은 날 모든 메이드 것 — 종이 대장처럼 서로 보임)
+let floorsDoc = null;   // 🛏 층별 담당 현황 (허브에서 소장 · 부소장이 고친 표)
 let keyCfg = null, keyDocs = [], keyChk = [], keyRet = [];   // keyRet = 메이드 '반납했어요' 표시 (v18, 선택)   // keyChk = 하우스키퍼 대조 줄 (전체 키 현황의 '사무실에 있음')
 // 2인 1조 (부부 메이드): meta/teams.mate = {이름: 짝 이름}. 보고서·실적은 각자 이름 그대로, 휴대폰 화면만 한 조로 합침
 let teams = {}, teamPairs = [], teamsLoaded = false, matePlan = null, mateRecDocs = [], mateChgDocs = [];
@@ -136,6 +138,7 @@ function start() {
   subs.push(S.listenDoc('meta/late_' + today, d => { lateDoc = d; update(); setTimeout(lateCheck, 0); }, () => {}));   // 🟣 늦은 퇴실
   subs.push(S.listenDoc('meta/prio_' + today, d => { prioDoc = d; update(); setTimeout(prioCheck, 0); }, () => {}));   // 화면이 꺼져 있으면 그리기 예약이 미뤄져서 알림은 바로 (11/27)   // 🟠 우선정비
   subs.push(S.listenDoc('meta/keys', d => { keyCfg = d; update(); }, () => {}));
+  if (!isAdm) subs.push(S.listenDoc('floors/current', d => { floorsDoc = d; update(); if (dlg && dlg.kind === 'floors') drawDlg(); }, () => {}));   // 🛏 층별 담당 (규칙 v39: 등록 휴대폰 읽기)
   if (!isAdm) subs.push(S.listenDoc('meta/meals', d => { meals = d; update(); }, () => {}));   // 🍚 오늘 점심 (2026-11-21, 허브에서 올린 주간 식단)
   subs.push(S.listenDoc('meta/teams', d => {
     const old = mateOf(me);
@@ -439,12 +442,12 @@ function render() {
   } else if (!me) { $('#bar').innerHTML = ''; renderPicker(); }
   else if (data.noPlan) {
     $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + sndBtn() + '</div>';
-    $('#main').innerHTML = bands() + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div><button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    $('#main').innerHTML = bands() + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   } else {
     const m = data.maids[0] || null;
     $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + sndBtn() + '</div>';
     if (m) renderMaid(m, false);
-    else $('#main').innerHTML = bands() + '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div><button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    else $('#main').innerHTML = bands() + '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   }
   if (isAdm || !me || data.noPlan || !data.maids[0]) keyGate(false);
   try { MW.inject(); } catch (e) { console.warn('내 근무 버튼', e); }
@@ -636,7 +639,7 @@ function renderMaid(m, asAdmin) {
       }).join('') : '') + '</div>';
   }
   html += '<p class="sec" style="font-weight:500">객실을 누르면 자가인스펙션 4개 항목을 확인하고 완료할 수 있어요.</p>';
-  if (!asAdmin) html += '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+  if (!asAdmin) html += FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   $('#main').innerHTML = html;
   if (!asAdmin) keyGate(allDone);
 }
@@ -1170,6 +1173,7 @@ function drawDlg() {
         : '<div class="ackbar"><button class="big" data-act="ack" style="background:var(--navy)">확인했어요</button>' + (dlg.must ? '' : '<div class="acts"><button data-x="1">나중에</button></div>') + '</div>');
   } else if (k === 'instguide') body = instGuideHtml();
   else if (k === 'lunch') body = lunchDlg();
+  else if (k === 'floors') { body = FL.sheet(floorsDoc, me, esc); cls = 'panel flpanel'; }
   else if (k === 'nlist') {
     const list = isAdm ? (data.notices || []) : myNotices(me);
     body = '<h3>공지</h3><div class="nlist" style="display:flex;flex-direction:column;gap:8px">' + list.map((n, i) => '<button class="n" data-open="' + i + '"><span><b>' + esc(n.title) + '</b><br><small>' + esc(n.from || '') + (n.to && n.to !== n.from ? ' ~ ' + esc(n.to) : '') + '</small></span>' +
@@ -1259,6 +1263,7 @@ document.addEventListener('click', e => {
   if (at('#sheet')) { onSheet(t, at); return; }
   if (!data) return;
   const pk = at('[data-pick]'); if (pk) { dlg = { kind: 'claim', name: pk.getAttribute('data-pick'), label: pk.getAttribute('data-label') || pk.getAttribute('data-pick') }; drawDlg(); return; }
+  if (at('[data-floors]')) { dlg = { kind: 'floors' }; drawDlg(); const r = document.querySelector('.flpanel .flr.me'); if (r) r.scrollIntoView({ block: 'center' }); return; }   // 내 줄이 보이게
   if (at('[data-admin-in]')) { dlg = { kind: 'login', who: 0, pw: '' }; drawDlg(); return; }
   if (at('[data-admin-off]')) { S.signOut(); return; }
   if (at('[data-staffopen]') && isAdm) { openStaff(); return; }
