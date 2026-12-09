@@ -3,17 +3,17 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.09-7';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.09-8';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.09-7';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.09-7';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.09-7';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.09-7';
-import { setupClock } from './clockui.js?v=2026.12.09-7';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.09-7';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.09-8';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.09-8';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.09-8';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.09-8';
+import { setupClock } from './clockui.js?v=2026.12.09-8';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.09-8';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.09-7';
+const APP_VER = '2026.12.09-8';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -393,7 +393,7 @@ const DR = setupDreq({ S, esc, toast: m => toast(m), update: () => update(), vib
 // 🕘 출퇴근 (2026-12-09): 화면 · 창 · 누르기는 clockui.js, 셈은 clock.js (허브 출퇴근 이력과 같이 씀)
 const CK = setupClock({ S, esc, toast: m => toast(m), say: m => say(m), vibe: ms => vibe(ms), play: k => play(k), report: (w, m) => report(w, m), errText: e => errText(e),
   today: () => today, me: () => me, uid: () => user && user.uid, isAdm: () => isAdm, update: () => update(), addDays: (d, n) => addDays(d, n),
-  dlg: () => dlg, setDlg: d => { dlg = d; }, drawDlg: () => drawDlg(), openRoom: room => openRoom(room) });
+  dlg: () => dlg, setDlg: d => { dlg = d; }, drawDlg: () => drawDlg(), openRoom: room => openRoom(room), dayMaids: () => (dayDoc && dayDoc.maids) || [] });
 let clkLast = null;
 function clkInfo(m, allDone) {
   const names = m ? (m.team && m.team.length ? m.team.slice() : [m.name]) : keyMine(), rem = {};
