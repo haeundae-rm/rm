@@ -3,16 +3,16 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.09-5';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.09-6';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.09-5';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.09-5';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.09-5';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.09-5';   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.09-5';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.09-6';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.09-6';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.09-6';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.09-6';   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.09-6';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.09-5';
+const APP_VER = '2026.12.09-6';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -540,7 +540,7 @@ function prioBand(m) {
   L.forEach(y => { const k = y[1].until; (by[k] = by[k] || []).push(y[0]); });
   const list = Object.keys(by).sort().map(k => '<b class="pt">' + esc(k) + '까지</b> ' + by[k].map(esc).join(' · ')).join('<br>');
   return '<div class="priob' + (go.length ? ' go' : '') + '"><span class="vi">🟠</span><span class="vt"><b>우선정비 ' + L.length + '실 — 먼저 해 주세요</b>' + list +
-    (go.some(y => lsGet('rm_po_seen_' + today + '_' + y[0])) ? '<br><small>⏰ 시간이 바뀐 방이 있어요</small>' : '') + (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span>' + (go.length ? '<button data-priook="1">확인</button>' : '') + '</div>';
+    (go.some(y => lsGet('rm_po_chg_' + today + '_' + y[0]) === y[1].until) ? '<br><small>⏰ 시간이 바뀐 방이 있어요</small>' : '') + (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span>' + (go.length ? '<button data-priook="1">확인</button>' : '') + '</div>';
 }
 // 지정되거나 시간이 바뀐 순간: 소리 · 진동 · (허락했으면) 휴대폰 알림. 같은 방 · 같은 시각은 한 번만
 function prioCheck() {
@@ -548,6 +548,7 @@ function prioCheck() {
   const fresh = prioMine(shownM).filter(y => lsGet(prioKey(y[0], y[1])) !== '1' && Date.now() - Math.max(y[1].at || 0, y[1].upd || 0) < 6 * 3600e3);
   if (!fresh.length) return;
   const chg = fresh.filter(y => lsGet('rm_po_seen_' + today + '_' + y[0]));
+  chg.forEach(y => lsSet('rm_po_chg_' + today + '_' + y[0], y[1].until));   // 12/9: 「시간이 바뀐 방」은 정말 바뀐 방만 (전엔 첫 지정 알림 뒤에도 떴음)
   fresh.forEach(y => { lsSet(prioKey(y[0], y[1]), '1'); lsSet('rm_po_seen_' + today + '_' + y[0], y[1].until); });
   const rooms = fresh.map(y => y[0]).join(' · '), u = fresh[0][1].until;
   const msg = chg.length ? rooms + '호 우선정비 시간이 ' + u + '까지로 바뀌었어요' : rooms + '호 우선정비 — ' + u + '까지 먼저 해 주세요';
