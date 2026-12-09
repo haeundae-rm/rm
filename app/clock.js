@@ -65,5 +65,10 @@ export function outWarn({ rem, keys }) {
   return w;
 }
 export const OUT_DEFAULT = '17:30';
+// 출근 대상자인가 (12/9): 정비보고서 출근 카드 명단(meta/clk_{날}.names) ∪ 보낸 배정 명단(days/{날}.maids). 둘 다 비면 막지 않음
+export function onRoster(name, names, maids) {
+  const L = (names || []).concat(maids || []);
+  return !L.length || L.indexOf(name) >= 0;
+}
 // 지난 근무 날 퇴근을 안 눌렀나 (그날 줄들) → [{ name, in }]
 export function missedOut(docs) { const r = reduce(docs); return Object.keys(r).filter(n => r[n].in && !r[n].out).map(n => ({ name: n, in: r[n].in })); }

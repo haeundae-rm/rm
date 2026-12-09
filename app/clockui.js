@@ -4,13 +4,16 @@
 //    (12/9 소장님: 일찍 · 늦게 찍어도 무관, 엄격하게 하지 말 것) · 정해진 퇴근 시각(기본 17:30) 30분 뒤에도 안 눌렀으면 노란 안내 · 다음 날 열면 「어제 몇 시에 끝나셨어요?」 (본인 나중 입력 → 허브에서 관리자 확인)
 // ③ 시각은 서버 시각 (휴대폰 시계 아님) · 쌓기만 (고친 기록 남음) · 소장님 승인 휴대폰인지(apv)는 규칙이 확인
 // 2인 1조는 한 휴대폰에서 두 분이 각자 출근 · 퇴근
-import * as C from './clock.js?v=2026.12.09-7';
+// ④ (12/9 소장님) 출근 대상자만: 정비보고서 출근 카드(meta/clk_{날}, 인원 추가 포함) + 보낸 배정 명단(days/{날}.maids)에 있는 이름만 [출근하기]
+//    둘 다 비어 있으면(명단이 아직 없음) 막지 않음 — 허브 이력엔 「명단 밖」으로 보임
+import * as C from './clock.js?v=2026.12.09-8';
 
 export function setupClock(x) {
   const { S, esc } = x;
-  let cfg = null, docs = [], apv = null, past = [], pastKey = '', unsub = null;
+  let cfg = null, docs = [], apv = null, past = [], pastKey = '', unsub = null, roster = null;
   const day = () => x.today();
   const on = () => !x.isAdm() && !!x.me() && C.enabled(cfg, day());
+  const allowed = n => C.onRoster(n, roster && roster.names, x.dayMaids());
   const R = () => C.reduce(docs);
   const st = n => R()[n] || { in: '', out: '' };
   const nowHM = () => C.hmOf(Date.now());
@@ -31,6 +34,7 @@ export function setupClock(x) {
     return w;
   }
   async function clockIn(name, room) {
+    if (!allowed(name)) { x.toast('오늘 출근 명단에 없어요. 소장님 · 하우스키퍼께 말씀해 주세요.'); return; }
     if (cfg && cfg.strict && !(await myApv())) { setDlg({ kind: 'clkapv', name }); return; }
     await write(day(), name, 'in');
     x.vibe(40); x.play('stamp'); x.toast(short(name) + ' 님 출근 ' + nowHM() + ' · 오늘도 화이팅!');
@@ -71,12 +75,14 @@ export function setupClock(x) {
     });
     const rows = names.map(n => {
       const s = st(n), pend = s.inRow && s.inRow.pending;
+      if (!s.in && !allowed(n)) return '<div class="clkr off"><span class="clkn">' + esc(short(n)) + (names.length > 1 ? ' 님' : '') + ' · 오늘 출근 명단에 없어요</span></div>';
       if (!s.in) return '<div class="clkr need"><span class="clkn">' + esc(short(n)) + (names.length > 1 ? ' 님' : '') + '</span><button class="clkin" data-clkin="' + esc(n) + '">출근하기</button></div>';
       const outBtn = s.out ? '<span class="clkdone">퇴근 ' + esc(s.out) + ' ✔</span>' + (Date.now() - C.tOf(s.outRow) < 60 * 60000 && s.outRow.by === '본인' ? '<button class="clkx" data-clkoutx="' + esc(n) + '">퇴근 취소</button>' : '')
         : '<button class="clkout' + (info.allDone && !(info.keys(n) || []).length ? ' big' : '') + '" data-clkout="' + esc(n) + '">' + (info.allDone && !(info.keys(n) || []).length ? '오늘 끝! 퇴근하기' : '퇴근') + '</button>';
       return '<div class="clkr' + (s.out ? ' off' : ' in') + '"><span class="clkn">' + (names.length > 1 ? esc(short(n)) + ' ' : '') + '출근 ' + esc(s.in) + (pend ? ' <small>저장 중</small>' : '') + '</span>' + outBtn + '</div>';
     });
-    const anyNeed = names.some(n => !st(n).in);
+    if (names.every(n => !st(n).in && !allowed(n))) return h + '<section class="clkband"><div class="clkr off"><span class="clkn">🕘 오늘 출근 명단에 없어요 · 출근하는 날이면 소장님 · 하우스키퍼께 말씀해 주세요</span></div></section>';
+    const anyNeed = names.some(n => !st(n).in && allowed(n));
     const oT = C.isHM(cfg.outT) ? cfg.outT : C.OUT_DEFAULT, late = C.mins(nowHM()) >= C.mins(oT) + 30 && names.some(n => st(n).in && !st(n).out);
     h += '<section class="clkband' + (anyNeed ? ' need' : '') + '">' + (anyNeed ? '<div class="clkh"><b>🕘 출근부터 눌러 주세요</b>' + (C.locks(cfg) ? '<small>출근을 눌러야 객실 완료를 할 수 있어요</small>' : '') + '</div>' : '') +
       rows.join('') + (late ? '<p class="clklate">일이 끝나셨으면 [퇴근]을 눌러 주세요. 깜빡하기 쉬워요!</p>' : '') + '</section>';
@@ -85,7 +91,7 @@ export function setupClock(x) {
   const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8)) + '(' + '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()] + ')';
 
   // 객실을 눌렀을 때: 출근 전이면 막기 (true = 막음)
-  function blocks(name) { return on() && C.locks(cfg) && !st(name).in; }
+  function blocks(name) { return on() && C.locks(cfg) && !st(name).in && allowed(name); }
   function need(name, room) { setDlg({ kind: 'clkneed', name, room }); }
 
   // ---------- 창
@@ -145,7 +151,8 @@ export function setupClock(x) {
   document.addEventListener('input', e => { const d = dlg(); if (d && d.kind === 'clkout' && e.target.id === 'clketc') d.etc = e.target.value; });
 
   return {
-    watch: () => S.listenDoc('meta/clock', d => { cfg = d; x.update(); }, () => {}),
+    watch: () => { const a = S.listenDoc('meta/clock', d => { cfg = d; x.update(); }, () => {}), b = S.listenDoc('meta/clk_' + day(), d => { roster = d; x.update(); }, () => {});
+      return () => { try { a(); } catch (e) {} try { b(); } catch (e) {} }; },
     listen, stop, band, blocks, need, dlgBody, click, on,
     state: n => st(n), cfg: () => cfg
   };
