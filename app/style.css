@@ -267,6 +267,11 @@ main{padding:16px 16px 56px;max-width:760px;margin:0 auto;display:flex;flex-dire
 .mw-pre{margin-top:10px;padding:10px 14px;border-radius:12px;background:#FCE4F1;color:#7A2350;font-size:15px;font-weight:700}
 .mw-mons{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .mw-mons span{background:var(--bg);border-radius:99px;padding:5px 11px;font-size:14px;font-weight:700}
+.mw-cum{flex-basis:100%;font-size:15px;color:var(--muted)}.mw-cum b{color:var(--ink,inherit);font-size:17px}
+.mw-mons span.mw-mo{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 12px}
+.mw-mo i{font-style:normal;font-weight:600;color:var(--muted)}
+.mw-mo b{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:15px}
+.mw-mons span.mw-mo.z b{color:var(--muted);font-weight:500}
 .mw-mons span.z{color:var(--muted);font-weight:500}
 .mw-pin{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px 16px}
 .mw-pin h3{font-size:21px;margin:0}
