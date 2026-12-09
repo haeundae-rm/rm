@@ -1,6 +1,6 @@
 // 📋 앱 정비보고서 → 메이드 휴대폰 연결 시험 (2026-11-27) — node test/rsync_app_test.mjs  (가명)
 //   appData(jbr 한 날) → engine makeRows → planSync: 엑셀 때와 같은 결과 · 바뀐 방만 · 손으로 바꾼 방 · 완료 방 보호
-import { appData, planSync, THEME_ROOMS, srvLiveOf, ginOf, opLines, impOfNote } from '../app/rsync.js';
+import { appData, planSync, THEME_ROOMS, srvLiveOf, ginOf, opLines, impOfNote, careOfNote } from '../app/rsync.js';
 import { _test } from '../app/engine.js';
 let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); c ? pass++ : fail++; };
 const DAY = '2026-11-28';
@@ -64,4 +64,17 @@ ok(ginOf('입실 17시 · ' + 'x'.repeat(80)) === '17시' && ginOf('입실 시�
 const T = Date.parse('2026-11-28T10:00:00+09:00');
 ok(srvLiveOf({ runMode: 'live', state: 'ok', at: T - 60e3 }, T) && !srvLiveOf({ runMode: 'shadow', state: 'ok', at: T - 60e3 }, T) && !srvLiveOf({ runMode: 'live', state: 'ok', at: T - 6 * 60e3 }, T) && !srvLiveOf({ runMode: 'live', state: 'off', at: T }, T) && srvLiveOf({ runMode: 'live', state: 'hold', at: { toMillis: () => T } }, T) && !srvLiveOf(null, T),
   '서버 live · 5분 안 → PC 쉼 / 그림자 · 5분 넘음 · off → PC 가 반영');
+// 🏷 주의 내용 칩 (12/9): 악취(담배) · 시설(샤워기·비데) · 회수(다리미) · 직접 쓴 고장 글 → 안내 줄에 내용 · 끝난 일은 뺌 · 내용만 바꿔도 넘김
+{ const d7 = JSON.parse(JSON.stringify(doc)); d7.r['401'][2] = '악취(담배)'; d7.r['402'][2] = '시설(샤워기·비데)'; d7.r['403'][3] = '회수(다리미)'; d7.r['404'][2] = '에어컨 고장'; d7.r['3001'][2] = '악취해제'; d7.r['1707'][2] = '시설작업완료';
+  const rows7 = _test.makeRows(appData(d7), DAY).rows, nt = room => (rows7.find(x => x[2] === room) || [])[4] || '', tg7 = room => (rows7.find(x => x[2] === room) || [])[3] || '';
+  ok(careOfNote(nt('401')) === '악취 담배' && careOfNote(nt('402')) === '시설 샤워기·비데' && careOfNote(nt('403')) === '회수 다리미' && careOfNote(nt('404')) === '주의 에어컨 고장', '내용: ' + ['401', '402', '403', '404'].map(nt).join(' / '));
+  ok(['401', '402', '403', '404'].every(k => /주의/.test(tg7(k))) && !/주의/.test(tg7('3001')) && !careOfNote(nt('3001')) && !careOfNote(nt('1707')), '꼬리표 「주의」는 그대로(회수도) · 끝난 일은 내용도 주의도 없음');
+  p = planSync(rows7, st()); ok(p.ops.filter(o => o.k === '표시').map(o => o.room).sort().join(',') === '401,402,403,404', '내용 생긴 방만 넘김');
+  const st7 = st({ maids: maidsOf(rows7) }); ok(planSync(rows7, st7).ops.length === 0, '넘긴 뒤엔 같음');
+  const d8 = JSON.parse(JSON.stringify(d7)); d8.r['401'][2] = '악취(하수구)'; p = planSync(_test.makeRows(appData(d8), DAY).rows, st7);
+  ok(p.ops.length === 1 && p.ops[0].room === '401' && /악취 하수구/.test(p.ops[0].note), '냄새만 바꿔도 넘김: ' + opLines(p.ops).map(x => x.s).join(''));
+  const d9 = JSON.parse(JSON.stringify(d7)); d9.r['401'][2] = '*악취(담배)'; const n9 = (_test.makeRows(appData(d9), DAY).rows.find(x => x[2] === '401') || [])[4];
+  ok(/^❗악취\(담배\)/.test(n9) && !careOfNote(n9), '「*」 줄은 ❗로만 (겹치지 않음): ' + n9);
+  const long = '입실 17시 · 고객 외출 시 정비 · VIP 우선 정비 · ' + 'x'.repeat(30) + ' · 악취 담배';
+  ok(careOfNote(long) === '악취 담배', '60자 넘어도 내용 칩은 앞쪽으로'); }
 console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
