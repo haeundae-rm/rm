@@ -9,9 +9,22 @@ t('11월 보유 휴무 9', () => assert.strictEqual(workStat({}, '2026-11', '202
 t('7일 쉼 → 특근 2 (지난달)', () => { const s = workStat(mk('2026-11', full(23)), '2026-11', '2026-12-05'); assert.strictEqual(s.rest, 7); assert.strictEqual(s.extra, 2); assert.strictEqual(s.fill, 0); });
 t('11일 쉼 → 특근 0, 연차로 채울 날 2', () => { const s = workStat(mk('2026-11', full(19)), '2026-11', '2026-12-05'); assert.strictEqual(s.extra, 0); assert.strictEqual(s.fill, 2); });
 t('OT: 11·10 → 3', () => assert.strictEqual(workStat(mk('2026-11', [[2, 11], [3, 10]]), '2026-11', '2026-12-05').ot, 3));
-t('OT: 11·10·8 → 2', () => assert.strictEqual(workStat(mk('2026-11', [[2, 11], [3, 10], [4, 8]]), '2026-11', '2026-12-05').ot, 2));
-t('OT: 8만 쭉 → 0 (마이너스는 0)', () => { const s = workStat(mk('2026-11', full(20).map(([k]) => [k, 8])), '2026-11', '2026-12-05'); assert.strictEqual(s.ot, 0); assert.strictEqual(s.otRaw, -20); });
-t('OT: 7유닛 −2', () => assert.strictEqual(workStat(mk('2026-11', [[2, 12], [3, 7]]), '2026-11', '2026-12-05').ot, 1));
+t('OT: 8 인 날은 빼지 않음 (결산 규칙) → 11·10·8 = 3', () => assert.strictEqual(workStat(mk('2026-11', [[2, 11], [3, 10], [4, 8]]), '2026-11', '2026-12-05').ot, 3));
+t('OT: 9.5 이상만 (9 → 0, 9.5 → 0.5)', () => assert.strictEqual(workStat(mk('2026-11', [[2, 9], [3, 9.5]]), '2026-11', '2026-12-05').ot, 0.5));
+t('OT: 결산이 올린 날은 결산 숫자 (간단 · VOC 차감 반영) + 그 뒤는 예상', () => {
+  const days = mk('2026-11', [[2, 11], [3, 11], [20, 12]]);
+  const pub = { upto: '2026-11-10', days: { '2026-11-02': { u: 10.5, ot: 1.5 }, '2026-11-03': { u: 10, ot: 1 } } };
+  const s = workStat(days, '2026-11', '2026-12-05', pub);
+  assert.strictEqual(s.otPub, 2.5); assert.strictEqual(s.otEst, 3); assert.strictEqual(s.ot, 5.5);
+});
+t('OT: 결산 기간 안인데 결산엔 없는 날 = 0 (결산이 VOC로 깎은 날 등)', () => {
+  const s = workStat(mk('2026-11', [[2, 10]]), '2026-11', '2026-12-05', { upto: '2026-11-30', days: {} });
+  assert.strictEqual(s.ot, 0);
+});
+t('OT: 결산 나눔 유닛은 쉬는 날에도 셈', () => {
+  const s = workStat({}, '2026-11', '2026-12-05', { upto: '2026-11-30', days: { '2026-11-07': { u: 1, ot: 0.5 } } });
+  assert.strictEqual(s.ot, 0.5); assert.strictEqual(s.work, 0);
+});
 t('이번 달(22일까지): 쉰 날 · 남은 휴무, 특근은 아직 0', () => {
   const s = workStat(mk('2026-11', full(16)), '2026-11', '2026-11-22');   // 1~16 출근, 17~21 쉼, 22 오늘 배정 없음
   assert.strictEqual(s.rest, 5); assert.strictEqual(s.left, 4); assert.strictEqual(s.extra, 0);

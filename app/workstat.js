@@ -3,8 +3,10 @@
 //   쉰 날 = 그 달 날 수 − 출근한 날. 휴무를 먼저 쓰고, 보유 휴무보다 더 쉬면 모자란 날은 연차로 채움 (특근 있는 달은 연차 안 씀)
 //   특근 = 보유 휴무 − 쉰 날 (0보다 작으면 0)   예) 보유 9 · 7일 쉼 → 특근 2 / 11일 쉼 → 연차 2개로 만근
 //   공휴일 근무 = 공휴일(대체 · 임시 포함)에 출근한 날 — 따로 표시
-//   OT = 날마다 (배정 유닛 − 9) 를 더함: 10유닛 +1, 8유닛 −1, 7유닛 −2 … 달 합이 0보다 작으면 0 (평균 9유닛 이하는 9유닛 급여)
-//   하루 유닛 = 정비보고서 배정 유닛 (근무 중 받은 방 포함, 로얄 2) — 정확한 건 월 결산
+//   OT (12/11 소장님 「결산을 따라가게」) = 허브 결산 「연장근로」와 같은 숫자
+//     결산이 올려 둔 날(leave_work/ot_{pid}_{YYYY-MM}.days) = 그날 결산 OT 그대로 (간단 0.5 · VOC 차감 · 시상으로 옮긴 유닛 포함)
+//     아직 안 올라온 날 = 예상: 그날 배정 유닛이 9.5 이상이면 (유닛 − 9), 아니면 0 (빼지 않음 — 결산과 같은 규칙)
+//   (11/22~12/10 옛 규칙: 날마다 (유닛 − 9) 를 더하고 빼서 합침 → 결산과 달라 오해 소지)
 
 // 관공서 공휴일 (일요일 겹침은 빼지 않고 모두 적음 — 근무 표시용). 출처: 인사혁신처 · 우주항공청 월력요항
 export const HOL = {
@@ -22,15 +24,20 @@ export const HOL_UPTO = '2027-12-31';   // 이 뒤 해는 목록을 더해야 �
 const pad = n => ('0' + n).slice(-2);
 const dowOf = s => new Date(s + 'T00:00:00Z').getUTCDay();
 
-/** days = {날짜: {a: 배정 유닛, d: 완료 유닛}}, ym = 'YYYY-MM', today = 'YYYY-MM-DD' */
-export function workStat(days, ym, today) {
+export const OT_MIN = 9.5, OT_BASE = 9;   // 허브 jbr OPT.otMin · otBase 와 같음
+const otv = u => (u >= OT_MIN ? u - OT_BASE : 0);
+/** days = {날짜: {a: 배정 유닛, d: 완료 유닛}}, ym = 'YYYY-MM', today = 'YYYY-MM-DD'
+ *  pub = 허브 결산이 올린 OT { days: {날짜: {u, ot}}, upto, at } (없으면 null) */
+export function workStat(days, ym, today, pub) {
+  const P = (pub && pub.days) || {};
   const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cur = today.slice(0, 7) === ym;
-  let weekend = 0, passed = 0, work = 0, ot = 0, plus = 0, minus = 0;
+  let weekend = 0, passed = 0, work = 0, ot = 0, plus = 0, otPub = 0, otEst = 0, estDays = 0, pubDays = 0;
   const hol = [];
   for (let k = 1; k <= last; k++) {
-    const ds = ym + '-' + pad(k), w = dowOf(ds), o = days[ds];
+    const ds = ym + '-' + pad(k), w = dowOf(ds), o = days[ds], pb = P[ds];
     if (w === 0 || w === 6) weekend++;
+    if (pb && Number(pb.ot) > 0 && !(cur && ds > today)) { const x = Number(pb.ot); otPub += x; pubDays++; plus++; }   // 결산 OT 는 출근 판단과 따로 (나눔 유닛은 쉬는 날에도 들어갈 수 있음)
     const worked = !!(o && Number(o.a) > 0);
     if (cur && ds > today) continue;
     if (cur && ds === today && !worked) continue;   // 오늘 아직 배정이 없으면 쉰 날로 세지 않음
@@ -38,17 +45,18 @@ export function workStat(days, ym, today) {
     if (!worked) continue;
     work++;
     if (HOL[ds]) hol.push({ day: ds, name: HOL[ds] });
-    const u = Math.round(Number(o.a) * 10) / 10, x = u - 9;
-    ot += x; if (x > 0) plus++; else if (x < 0) minus++;
+    if (pb || (pub && pub.upto && ds <= pub.upto)) continue;   // 결산이 이미 센 날
+    const x = otv(Math.round(Number(o.a) * 10) / 10);
+    if (x > 0) { otEst += x; estDays++; plus++; }
   }
-  const rest = passed - work;
-  ot = Math.round(ot * 10) / 10;
+  const rest = passed - work, r1 = v => Math.round(v * 10) / 10;
+  otPub = r1(otPub); otEst = r1(otEst); ot = r1(otPub + otEst);
   return {
     ym, cur, weekend, work, rest,
     left: weekend - rest,                                   // 남은 휴무 (이번 달: 이만큼 더 쉬어도 연차 안 씀 · 지난달: 특근)
     extra: cur ? 0 : Math.max(0, weekend - rest),           // 특근 (달이 끝나야 정해짐)
     fill: Math.max(0, rest - weekend),                      // 보유 휴무보다 더 쉰 날 = 연차로 채울 날
-    hol, ot: Math.max(0, ot), otRaw: ot, plus, minus,
+    hol, ot, otPub, otEst, estDays, pubDays, plus, pubUpto: (pub && pub.upto) || '', pubAt: (pub && pub.at) || 0,
     known: ym <= HOL_UPTO.slice(0, 7)
   };
 }
