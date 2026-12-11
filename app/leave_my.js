@@ -89,8 +89,8 @@ export function makeLeaveApi(S, uidOf) {
     return rooms;
   }
   async function dayWork(name, d, today) {
-    const key = 'rm_mw_day2_' + name + '_' + d;
-    if (d < today) { const c = lsG(key); if (c) return c.v; }
+    const key = 'rm_mw_day3_' + name + '_' + d, old = d < L.addDays(today, -3);   // 12/11: 최근 3일은 늘 새로 읽음 (정비보고서에서 방을 옮긴 게 늦게 들어와도 맞게)
+    if (old) { const c = lsG(key); if (c) return c.v; }
     const [plan, recs, chg] = await Promise.all([
       S.get('days/' + d + '/plans/' + name).catch(() => null),
       S.getQuery('days/' + d + '/recs', [['maid', '==', name]]).catch(() => []),
@@ -104,7 +104,7 @@ export function makeLeaveApi(S, uidOf) {
       v = { a: 0, d: 0 };
       rooms.forEach(r => { const u = { '3001': 1, '3002': 1, '3101': 1, '3102': 1 }[r] ? 2 : 1; v.a += u; if (done[r]) v.d += u; });
     }
-    if (d < today) lsS(key, { v });
+    if (old) lsS(key, { v });
     return v;
   }
   async function calendar(name, pid, m, today) {
@@ -121,7 +121,10 @@ export function makeLeaveApi(S, uidOf) {
     list.forEach((d, i) => { if (vals[i]) days[d] = vals[i]; });
     const sum = { days: 0, a: 0, d: 0 };
     Object.keys(days).forEach(k => { sum.days++; sum.a += days[k].a; sum.d += days[k].d; });
-    return { days, sum };
+    // 📊 OT = 허브 결산이 올린 숫자 (12/11 소장님 「결산을 따라가게」) — 휴대폰에 기억하지 않고 열 때마다 새로 읽음
+    let ot = null;
+    if (pid) { const x = await S.get('leave_work/ot_' + pid + '_' + m).catch(() => null); if (x && x.days) ot = { days: x.days, upto: x.upto || '', at: x.at && x.at.toMillis ? x.at.toMillis() : Number(x.at) || 0 }; }
+    return { days, sum, ot };
   }
 
   async function myWork(name, ym) {
@@ -142,7 +145,7 @@ export function makeLeaveApi(S, uidOf) {
       leave.busy = await busy(p.pid, apps);
       leave.phone = p.phone || ''; leave.reasons = L.REASONS; leave.busyMin = L.BUSY; leave.canApply = !p.quit || p.quit >= today;
     }
-    return { name, ym: m, thisYm, today, since: '', days: cal.days, sum: cal.sum, leave };
+    return { name, ym: m, thisYm, today, since: '', days: cal.days, sum: cal.sum, ot: cal.ot, leave };
   }
   async function preview(name, x) {
     const p = await me(name), today = L.today(), apps = await myApps(p.pid), c = L.clean(x, apps, today);

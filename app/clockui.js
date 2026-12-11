@@ -6,7 +6,7 @@
 // 2인 1조는 한 휴대폰에서 두 분이 각자 출근 · 퇴근
 // ④ (12/9 소장님) 출근 대상자만: 정비보고서 출근 카드(meta/clk_{날}, 인원 추가 포함) + 보낸 배정 명단(days/{날}.maids)에 있는 이름만 [출근하기]
 //    둘 다 비어 있으면(명단이 아직 없음) 막지 않음 — 허브 이력엔 「명단 밖」으로 보임
-import * as C from './clock.js?v=2026.12.09-8';
+import * as C from './clock.js?v=2026.12.11-1';
 
 export function setupClock(x) {
   const { S, esc } = x;

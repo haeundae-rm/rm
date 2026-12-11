@@ -151,7 +151,7 @@ export function setupMyWork(ctx) {
   }
   // 📊 이번 달 근무 숫자 (소장님 기준 · 숫자만, 금액 없음)
   function statHtml(d) {
-    const s = workStat(d.days || {}, d.ym, d.today), M = Number(d.ym.slice(5));
+    const s = workStat(d.days || {}, d.ym, d.today, d.ot || null), M = Number(d.ym.slice(5));
     const line = (k, v, sub) => '<div class="mw-wk"><span>' + k + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     let h = '<div class="mw-card" id="mw-stat"><h3>📊 ' + M + '월 근무 숫자</h3>' +
       '<div class="mw-facts"><div><b>' + s.work + '</b><span>출근</span></div><div><b>' + s.rest + '</b><span>쉰 날</span></div><div><b>' + s.weekend + '</b><span>보유 휴무</span></div></div>';
@@ -160,8 +160,12 @@ export function setupMyWork(ctx) {
     else h += s.extra ? line('특근', s.extra + '일', '보유 휴무 ' + s.weekend + ' − 쉰 날 ' + s.rest)
       : s.fill ? line('연차로 채운 날', s.fill + '일', '보유 휴무보다 더 쉰 날') : line('특근', '없음', '보유 휴무만큼 쉬었어요');
     h += line('공휴일 근무', s.hol.length ? s.hol.length + '일' : '없음', s.hol.map(x => Number(x.day.slice(8)) + '일 ' + esc(x.name)).join(' · '));
-    h += line('OT', s.ot + '개', (s.plus || s.minus ? '9유닛 넘은 날 ' + s.plus + '일 · 9유닛 안 된 날 ' + s.minus + '일' : '') + (s.otRaw < 0 ? ' · 합이 마이너스라 0개로 봐요' : ''));
-    return h + '<p class="mw-note">정비보고서 배정 유닛(로얄 2) 기준 참고 숫자예요. ' + (s.cur ? '특근은 달이 끝나야 정해져요. ' : '') + '확정 숫자는 월 결산 기준이에요.' +
+    // 12/11 소장님 「결산을 따라가게」: 결산이 올린 날은 결산 숫자 그대로, 그 뒤는 예상 (같은 규칙)
+    const dd = v => Number(String(v).slice(8)) + '일', otSub = s.pubDays && !s.estDays ? '월 결산과 같은 숫자예요' + (s.pubUpto ? ' (' + dd(s.pubUpto) + '까지)' : '')
+      : s.pubDays ? '결산 ' + s.otPub + '개 (' + dd(s.pubUpto) + '까지) + 그 뒤 예상 ' + s.otEst + '개'
+      : s.estDays ? '예상 숫자예요. 결산이 끝나면 결산 숫자로 바뀌어요' : '';
+    h += line('OT', s.ot + '개', otSub);
+    return h + '<p class="mw-note">OT = 하루 9.5유닛 이상인 날 (유닛 − 9). 간단 재정비 0.5, 로얄 2유닛. ' + (s.cur ? '특근은 달이 끝나야 정해져요. ' : '') + '확정 숫자는 월 결산 기준이에요.' +
       (s.known ? '' : ' (이 해 공휴일 목록이 아직 없어요)') + '</p></div>';
   }
   // 12/9 소장님: 달별 사용 개수는 12월(앱 근태현황 기준 시작)부터 해를 넘겨도 쌓아서 보여 줌 · 사용 날짜는 안 보여 줌 (연차대장 = 근태현황 확정 · 고침이 바로 반영)
