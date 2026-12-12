@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut as fbSignOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   doc, collection, onSnapshot, getDoc, getDocs, getDocFromServer, getCountFromServer, setDoc, deleteDoc, query, where, writeBatch,
   serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
@@ -19,8 +19,11 @@ const app = initializeApp({
 });
 const auth = getAuth(app);
 // 오프라인 보관: 누른 기록은 휴대폰(브라우저 저장소)에 먼저 남고, 연결되면 자동으로 보냄. 앱을 껐다 켜도 남아 있음
+// 12/12: 여러 창이 저장소를 나눠 쓰는 방식(MultipleTab)을 그만 씀 — 허브 + 정비보고서 따로 창처럼 창이 여럿 열리면
+//   Firestore 안쪽이 꼬여 「INTERNAL ASSERTION FAILED (b815) … reading 'view'」 로 그 창의 저장이 전부 막혔음.
+//   이제 저장소는 먼저 연 창 하나만 쓰고, 뒤에 연 창은 저절로 메모리(창 안)에 보관하며 서버와 바로 주고받음 (Firestore 가 알아서 넘어감)
 let db;
-try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) }); }
 catch (e) { console.warn('오프라인 보관을 켜지 못했어요 (사생활 보호 모드 등)', e); db = initializeFirestore(app, {}); }
 
 export const SERVER_TIME = { __server: 1 };
