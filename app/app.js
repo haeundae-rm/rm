@@ -3,17 +3,17 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.12-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.13-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.12-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.12-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.12-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.12-1';
-import { setupClock } from './clockui.js?v=2026.12.12-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.12-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.13-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.13-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.13-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.13-1';
+import { setupClock } from './clockui.js?v=2026.12.13-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.13-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.12-1';
+const APP_VER = '2026.12.13-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1198,7 +1198,9 @@ function drawDlg() {
     const n = dlg.n; cls = 'panel npanel';
     body = (dlg.must ? '<span class="badge">오늘 꼭 확인할 공지</span>' : '') + '<h3>' + esc(n.title) + '</h3>' + (n.body ? '<div class="body">' + esc(n.body) + '</div>' : '') + posterHtml(n) +
       (isAdm ? '<div class="ackbar"><div class="acts"><button data-x="1">닫기</button></div></div>'
-        : acked(n, me) ? '<div class="ackbar"><p class="rec">' + (ackAt(n, me) > 1 ? hm(ackAt(n, me)) + '에 ' : '') + '확인했어요.</p><div class="acts"><button data-x="1">닫기</button></div></div>'
+        : acked(n, me) ? '<div class="ackbar"><p class="rec">' + (ackAt(n, me) > 1 ? hm(ackAt(n, me)) + '에 ' : '') + (n.sign ? '서명했어요.' : '확인했어요.') + '</p><div class="acts"><button data-x="1">닫기</button></div></div>'
+        // ✍️ 12/13 허브 「서명 받기」 알림 (공지 'hub-sign-…', sign = 요청 id): 확인 대신 서명 화면으로 — 서명하면 그 화면이 이 휴대폰 확인 표시를 남김 → 다시 안 뜸
+        : n.sign ? '<div class="ackbar"><a class="big" href="/hub/sign/go.html?id=' + encodeURIComponent(n.sign) + '&n=' + encodeURIComponent(me || '') + '&from=rm" style="background:var(--navy);display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff">✍️ 서명하러 가기</a><div class="acts"><button data-x="1">나중에</button></div></div>'
         : '<div class="ackbar"><button class="big" data-act="ack" style="background:var(--navy)">확인했어요</button>' + (dlg.must ? '' : '<div class="acts"><button data-x="1">나중에</button></div>') + '</div>');
   } else if (k === 'instguide') body = instGuideHtml();
   else if (k === 'lunch') body = lunchDlg();
