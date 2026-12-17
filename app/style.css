@@ -379,6 +379,9 @@ body{font-variant-numeric:tabular-nums}
 .tbtn .dot{border-color:var(--surface)}
 .snd-btn{border:0;background:var(--tile);color:var(--muted)}
 .snd-btn .ic{width:20px;height:20px}
+.tbtn.nbtn.ask{background:#C8A96A;color:#fff;box-shadow:0 0 0 3px #C8A96A44}
+.tbtn.nbtn.off{background:#FBE9EB;color:#B23A48}
+.tbtn.nbtn.ok{color:#2E7D32}
 .sync{color:var(--muted);opacity:1}
 .mw-btn{background:var(--tile);color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 25%,transparent)}
 .mw-btn .dot{border-color:var(--surface)}
