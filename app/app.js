@@ -3,17 +3,17 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.13-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.17-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.13-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.13-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.13-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.13-1';
-import { setupClock } from './clockui.js?v=2026.12.13-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.13-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.17-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.17-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.17-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.17-1';
+import { setupClock } from './clockui.js?v=2026.12.17-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.17-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.13-1';
+const APP_VER = '2026.12.17-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -85,6 +85,10 @@ let lateDoc = null;
 // 🟠 우선정비 (11/27 15:34): 허브 정비보고서 「우선정비로 지정」 → meta/prio_{날} { list: [{ id, name, rooms, until, rank, at, upd }] }
 //   내 방이면 주황 테두리 + '15:00까지 우선정비 · 이름', 지정 · 시간 바뀜 때 소리 · 진동 · 알림 + 주황 띠
 let prioDoc = null;
+// 🟢 하비스 퇴실 알림 (12/17 소장님): 회사 PC 판독 프로그램이 하비스 인디게이터 녹색(퇴실)을 2분 넘게 본 방 → 허브 정비보고서가 meta/xwn_{날}에 씀
+//   { date, rooms: { 호실: { hm, at, first } } } (규칙 그대로: meta 읽기 = 로그인한 누구나). 내 방이면 카드에 「HH:MM 퇴실」 + 소리 · 진동 · 알림 (한 방 한 번)
+//   first = 감시 켤 때 이미 퇴실이던 방 → 카드 표시만 (소리 없음). 다시 재실로 바뀌면 허브가 그 방을 지움(null)
+let xwnDoc = null;
 function recWho(m, x) { return x.own || m.name; }
 function ownerOf(room) { const m = (isAdm ? shownM : null) || (data && data.maids[0]); if (!m) return me; const x = m.rooms.filter(y => y.room === room)[0] || (m.removed || []).filter(y => y.room === room)[0]; return (x && x.own) || m.name || me; }
 // 조 휴대폰에서 객실 추가는 오늘 배정이 있는 쪽으로 (배정 없는 이름은 기록이 규칙에 막힘)
@@ -143,6 +147,7 @@ function start() {
   subs.push(S.listenQuery('notices', [], docs => { notices = docs.map(x => x.data); update(); }, e => console.warn('공지 읽기 실패', e)));
   subs.push(S.listenDoc('meta/dirty', d => { dirtyDoc = d; update(); }, () => {}));
   subs.push(S.listenDoc('meta/late_' + today, d => { lateDoc = d; update(); setTimeout(lateCheck, 0); }, () => {}));   // 🟣 늦은 퇴실
+  subs.push(S.listenDoc('meta/xwn_' + today, d => { xwnDoc = d; update(); setTimeout(xwnCheck, 0); }, () => {}));   // 🟢 하비스 퇴실 알림 (12/17)
   subs.push(S.listenDoc('meta/prio_' + today, d => { prioDoc = d; update(); setTimeout(prioCheck, 0); }, () => {}));   // 화면이 꺼져 있으면 그리기 예약이 미뤄져서 알림은 바로 (11/27)   // 🟠 우선정비
   subs.push(S.listenDoc('meta/keys', d => { keyCfg = d; update(); }, () => {}));
   subs.push(CK.watch());   // 🕘 출퇴근 설정 (meta/clock)
@@ -361,7 +366,7 @@ function loadPastAcksAdmin() {
 }
 
 let rT = 0;
-function update() { if (rT) return; rT = requestAnimationFrame(() => { rT = 0; compute(); render(); closeAckedPopup(); maybePopup(); lateCheck(); prioCheck(); }); }
+function update() { if (rT) return; rT = requestAnimationFrame(() => { rT = 0; compute(); render(); closeAckedPopup(); maybePopup(); lateCheck(); prioCheck(); xwnCheck(); }); }
 // 늦게 들어온 확인 기록으로 이미 확인한 공지가 떠 있으면 닫음
 function closeAckedPopup() { if (dlg && dlg.kind === 'notice' && dlg.must && me && !isAdm && acked(dlg.n, me)) { seenPopup[dlg.n.id] = 1; dlg = null; drawDlg(); } }
 function compute() {
@@ -538,13 +543,14 @@ function roomCard(m, x, isTeam) {
   const hot = !r && x.due && x.due <= addMin(nowHM(), 60) ? ' duehot' : '';
   const pri = !r && (x.due || x.after) ? ' pri' : '', nt = noteRest(x).split(' · ').filter(t => !CARE_RX.test(t)).join(' · '), mm = memoRest(x);
   const po = !r ? prioOf(x.room) : null, poCls = po ? ' prio2' : '';
+  const xn = !r ? xwnOf(x.room) : null, xnCls = xn ? ' xwout' : '';
   const lt = !r ? lateOf(x.room) : null, ltCls = lt ? (lt.out ? (Date.now() - (lt.outAt || 0) < 90 * 60000 ? ' lateout' : '') : ' late') : '';
   const key = RK(recWho(m, x), x.room), pop = r && justDone[key] === 1;
   if (pop) justDone[key] = 2;
   const seal = r ? '<span class="seal"><i>CHECK</i><b>정비완료</b>' + (isAdm ? '<span>' + hm(r.at) + '</span>' : '<span class="ck">✔</span>') + '</span>' : '';
-  return '<button class="room' + cls + pri + hot + poCls + ltCls + (pop ? ' pop' : '') + '" data-room="' + esc(x.room) + '"><span class="no">' + esc(x.room) + (isTeam && x.own ? '<span class="own">' + esc(shortName(x.own)) + '</span>' : '') + '</span><span class="mid">' +
+  return '<button class="room' + cls + pri + hot + poCls + (ltCls ? ltCls : xnCls) + (pop ? ' pop' : '') + '" data-room="' + esc(x.room) + '"><span class="no">' + esc(x.room) + (isTeam && x.own ? '<span class="own">' + esc(shortName(x.own)) + '</span>' : '') + '</span><span class="mid">' +
     (po ? '<span class="pol">🟠 ' + esc(po.until) + '까지 우선정비' + (po.name && po.name !== '우선정비' ? ' · ' + esc(po.name) : '') + '</span>' : '') +
-    (ltCls === ' late' ? '<span class="ltl">🟣 ' + (lt.at ? esc(lt.at) + ' 퇴실 예정' : '늦은 퇴실') + ' · 손님 계세요</span>' : ltCls ? '<span class="ltl go">🔔 ' + esc(lt.outHm || '') + ' 퇴실 · 정비 가능</span>' : '') +
+    (ltCls === ' late' ? '<span class="ltl">🟣 ' + (lt.at ? esc(lt.at) + ' 퇴실 예정' : '늦은 퇴실') + ' · 손님 계세요</span>' : ltCls ? '<span class="ltl go">🔔 ' + esc(lt.outHm || '') + ' 퇴실 · 정비 가능</span>' : xn ? '<span class="xnl">🟢 ' + esc(xn.hm || '') + ' 퇴실 · 입실 전 벨, 노크</span>' : '') +
     (!r && isDirty(x.room) ? '<span class="dt">' + IC.bed + '더티 완료</span>' : '') + timeLine(x, !!r) + (tagsHtml(x) ? '<span class="tags">' + tagsHtml(x) + '</span>' : '') +
     (nt ? '<span class="nt">' + ntHtml(nt) + '</span>' : '') + (mm ? '<span class="mm">메모 · ' + esc(mm) + '</span>' : '') +
     (x.from ? '<span class="sw">↔ ' + esc(x.from) + ' 님과 교환한 객실</span>' : '') +
@@ -592,6 +598,28 @@ function lateBand(m) {
     (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span></div>';
   return h;
 }
+// ---------- 🟢 하비스 퇴실 알림 (12/17)
+function xwnOf(room) { const r = xwnDoc && xwnDoc.date === today && xwnDoc.rooms; return r && r[room] && r[room].hm ? r[room] : null; }
+const xwnKey = (room, e) => 'rm_xw_' + today + '_' + room + '_' + (e.at || 0);
+function xwnMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room) && !lateOf(x.room)).map(x => [x.room, xwnOf(x.room)]).filter(y => y[1]); }
+function xwnBand(m) {
+  const go = xwnMine(m).filter(y => !y[1].first && lsGet(xwnKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].at || 0) < 90 * 60000);
+  if (!go.length) return '';
+  return '<div class="xwnb"><span class="vi">🟢</span><span class="vt"><b>' + go.map(y => esc(y[0])).join(' · ') + '호 퇴실</b>입실 전 벨, 노크 해 주세요' +
+    (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span><button data-xwnok="1">확인</button></div>';
+}
+function xwnCheck() {
+  if (isAdm || !shownM || !xwnDoc) return;
+  const fresh = xwnMine(shownM).filter(y => !y[1].first && Date.now() - (y[1].at || 0) < 30 * 60000 && lsGet(xwnKey(y[0], y[1])) !== '1');
+  if (!fresh.length) return;
+  fresh.forEach(y => lsSet(xwnKey(y[0], y[1]), '1'));
+  const rooms = fresh.map(y => y[0]).join(' · '), msg = rooms + '호 퇴실 — 입실 전 벨, 노크 해 주세요';
+  if (soundOn()) try { [0, 0.5].forEach(t => { tone(784, t, 0.22, 'sine', 0.22); tone(1175, t + 0.18, 0.3, 'sine', 0.18); }); } catch (e) {}
+  vibe([400, 150, 400]);
+  say('🟢 ' + msg);
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  render();
+}
 // 퇴실 순간: 소리 · 진동 · (허락했으면) 휴대폰 알림. 한 방 한 번만 (이 휴대폰에 표시)
 function lateCheck() {
   if (isAdm || !shownM || !lateDoc) return;
@@ -638,7 +666,7 @@ function renderMaid(m, asAdmin) {
   const dirtyLeft = m.rooms.filter(x => isDirty(x.room) && !recOf(recWho(m, x), x.room));
   let html = asAdmin ? '' : bands() + CK.band(clkInfo(m, allDone)) + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
   if (!asAdmin) html += DR.band(m);
-  if (!asAdmin) html += prioBand(m) + lateBand(m);
+  if (!asAdmin) html += prioBand(m) + lateBand(m) + xwnBand(m);
   html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span></div>' : '';
   const tile = (cls, n, lbl, jump) => (jump ? '<button class="stat ' + cls + '" data-jump="' + esc(jump) + '">' : '<div class="stat ' + cls + '">') + '<b>' + n + '</b><span>' + lbl + '</span>' + (jump ? '</button>' : '</div>');
   const isTeam = !!(m.team && m.team.length > 1), teamName = isTeam ? m.team.join(' · ') : m.name;
@@ -1318,6 +1346,7 @@ document.addEventListener('click', e => {
   if (at('[data-vent]')) { ventHidden[ventKey()] = 1; lsSet(ventKey(), '1'); render(); return; }
   if (at('[data-priook]')) { prioMine(shownM).forEach(y => lsSet(prioKey(y[0], y[1]) + '_ok', '1')); render(); return; }
   if (at('[data-lateok]')) { lateMine(shownM).filter(y => y[1].out).forEach(y => lsSet(lateKey(y[0], y[1]) + '_ok', '1')); render(); return; }
+  if (at('[data-xwnok]')) { xwnMine(shownM).forEach(y => lsSet(xwnKey(y[0], y[1]) + '_ok', '1')); render(); return; }
   if (at('[data-latenotif]')) { try { Notification.requestPermission().then(() => render()); } catch (e) {} return; }
   if (at('[data-dreq]') && !isAdm && me) { const m = data.maids[0]; if (m) DR.check(m); return; }
   if (at('[data-addroom]')) { if (isAdm && viewMaid) dlg = { kind: 'addroom', maid: viewMaid, proxy: true, no: '' }; else if (!isAdm && me) dlg = { kind: 'addroom', maid: addTarget(), no: '' }; drawDlg(); const f = $('#roomno'); if (f) f.focus(); return; }
