@@ -3,17 +3,17 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.17-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.17-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.17-2';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.17-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.17-2';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.17-2';
-import { setupClock } from './clockui.js?v=2026.12.17-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.17-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.17-3';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.17-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.17-3';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.17-3';
+import { setupClock } from './clockui.js?v=2026.12.17-3';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.17-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.17-2';
+const APP_VER = '2026.12.17-3';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1189,8 +1189,56 @@ const SND = {
   fin: () => { [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.14, 'square', 0.06)); tone(1047, 0.3, 0.6, 'square', 0.07); tone(784, 0.3, 0.6, 'triangle', 0.08); thump(0.3, 0.3); }
 };
 function play(k) { if (!soundOn()) return; try { SND[k](); } catch (e) {} }
-// 🔔 알림 허용 (12/17 소장님): 퇴실 알림 전에 미리 허락받기 — 아직 묻지 않은 휴대폰에만 위 줄에 보임 (누르면 휴대폰이 「허용」을 물음, 허용 · 차단하면 사라짐)
-function notifBtn() { return ('Notification' in window) && Notification.permission === 'default' ? '<button class="tbtn" data-latenotif="1">🔔 알림 허용</button>' : ''; }
+// 🔔 알림 단추 (12/17 소장님): 퇴실 알림을 휴대폰 위(알림창)로도 받기 — 상태를 늘 보여 줌
+//   default(아직 안 물음) = 금색 「🔔 알림 허용」 → 누르면 휴대폰이 묻기 · denied(차단) = 「🔕 알림 꺼짐」 → 켜는 법 창
+//   none(카톡 안 · 알림 못 쓰는 브라우저) = 「🔕 알림 안 됨」 → 크롬·앱으로 여는 법 · granted = 「🔔 켜짐」 → 누르면 시험 알림
+//   (12/17 메이드님 「알림 허용 단추가 없다」: 예전엔 default 일 때만 보여, 차단 · 카톡 안이면 단추가 아예 없었음)
+function notifState() { try { if (KAKAO || !('Notification' in window) || !navigator.serviceWorker) return 'none'; return Notification.permission; } catch (e) { return 'none'; } }
+function notifBtn() {
+  if (isAdm) return '';
+  const st = notifState();
+  if (st === 'granted') return '<button class="tbtn nbtn ok" data-notifbtn="1" aria-label="알림 켜짐 · 누르면 시험 알림">🔔 켜짐</button>';
+  if (st === 'default') return '<button class="tbtn nbtn ask" data-notifbtn="1">🔔 알림 허용</button>';
+  return '<button class="tbtn nbtn off" data-notifbtn="1">🔕 알림 ' + (st === 'denied' ? '꺼짐' : '안 됨') + '</button>';
+}
+function notifTest() {
+  try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  toast('시험 알림을 보냈어요. 휴대폰 위에 떴는지 봐 주세요.');
+}
+function notifClick() {
+  const st = notifState();
+  if (st === 'granted') { notifTest(); return; }
+  if (st === 'default') { try { Notification.requestPermission().then(p => { render(); if (p === 'granted') notifTest(); else if (p === 'denied') { dlg = { kind: 'notifguide' }; drawDlg(); } }); } catch (e) { dlg = { kind: 'notifguide' }; drawDlg(); } return; }
+  dlg = { kind: 'notifguide' }; drawDlg();
+}
+function notifGuideHtml() {
+  const st = notifState(), ios = OS === 'ios', app = standalone(), steps = [];
+  let lead;
+  if (st === 'none') {
+    lead = KAKAO ? '지금은 <b>카톡 안</b>에서 열려 있어서 알림을 받을 수 없어요.' : '지금 이 화면에서는 알림을 받을 수 없어요.';
+    if (KAKAO) steps.push(ios ? '카톡 화면 오른쪽 아래 <b>공유(□↑)</b> 또는 <b>⋯</b> → <b class="em">Safari로 열기</b>' : '카톡 화면 오른쪽 아래 <b>⋮ (점 3개)</b> → <b class="em">다른 브라우저로 열기</b> (크롬)');
+    if (ios) steps.push('아이폰은 <b class="em">홈 화면 앱</b>으로 열어야 알림이 와요<br><small>사파리 공유(□↑) → 홈 화면에 추가 → 그 아이콘으로 열기</small>');
+    else steps.push('<b>크롬</b>에서 열리면 위 줄 <b class="em">🔔 알림 허용</b> → <b class="em">허용</b>');
+  } else if (ios) {
+    lead = '알림이 <b>꺼져</b> 있어요. 아이폰 설정에서 켜 주세요.';
+    steps.push('아이폰 <b>설정</b> → <b>알림</b>');
+    steps.push('목록에서 <b class="em">정비 레포트</b>(홈 화면 앱 이름) → <b class="em">알림 허용</b> 켜기');
+  } else {
+    lead = '알림이 <b>꺼져(차단)</b> 있어요. 아래처럼 한 번만 켜 주세요.';
+    if (app) {
+      steps.push('홈 화면의 <b>정비 레포트 아이콘</b>을 <b class="em">길게 누르기</b> → <b>ⓘ 앱 정보</b>');
+      steps.push('<b>알림</b> 누르기 → <b class="em">알림 허용</b> 켜기<br><small>안 보이면: 휴대폰 <b>설정</b> → <b>애플리케이션</b> → <b>정비 레포트</b> → <b>알림</b></small>');
+    } else {
+      steps.push('화면 맨 위 <b>주소창 왼쪽 동그라미 단추</b>(<b>ⓘ</b> 또는 <b>⚙</b> 모양) 누르기<br><small>주소창이 안 보이면 화면을 살짝 아래로 끌어 내리세요.</small>');
+      steps.push('<b>권한</b> 또는 <b>알림</b> → <b class="em">허용</b><br><small>삼성 인터넷: 메뉴 <b>≡</b> → <b>설정</b> → <b>사이트 및 다운로드</b> → <b>알림</b></small>');
+    }
+    steps.push('그래도 안 오면: 휴대폰 <b>설정</b> → <b>애플리케이션</b> → <b>Chrome</b>(또는 삼성 인터넷) → <b>알림</b> 켜기');
+  }
+  steps.push('이 화면으로 돌아와 위 줄이 <b class="em">🔔 켜짐</b>이면 끝<br><small>🔔 켜짐을 누르면 시험 알림이 와요.</small>');
+  return '<h3>퇴실 알림 켜기</h3><p>' + lead + '</p><ol class="isteps">' + steps.map(t => '<li><span style="flex:1;min-width:0">' + t + '</span></li>').join('') + '</ol>' +
+    '<p style="font-size:13px">알림을 못 켜도 앱 화면을 켜 두면 퇴실 카드와 소리는 그대로 나와요.</p><div class="acts"><button data-x="1">닫기</button></div>';
+}
+try { navigator.permissions && navigator.permissions.query({ name: 'notifications' }).then(p => { p.onchange = () => render(); }).catch(() => {}); } catch (e) {}
 function sndBtn() { const on = soundOn(); return '<button class="snd-btn" data-snd="1" aria-pressed="' + on + '" aria-label="' + (on ? '소리 끄기' : '소리 켜기') + '">' + (on ? IC.snd : IC.mute) + '</button>'; }
 document.addEventListener('touchstart', () => { if (soundOn()) A(); }, { passive: true, once: true });
 
@@ -1233,6 +1281,7 @@ function drawDlg() {
         : n.sign ? '<div class="ackbar"><a class="big" href="/hub/sign/go.html?id=' + encodeURIComponent(n.sign) + '&n=' + encodeURIComponent(me || '') + '&from=rm" style="background:var(--navy);display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff">✍️ 서명하러 가기</a><div class="acts"><button data-x="1">나중에</button></div></div>'
         : '<div class="ackbar"><button class="big" data-act="ack" style="background:var(--navy)">확인했어요</button>' + (dlg.must ? '' : '<div class="acts"><button data-x="1">나중에</button></div>') + '</div>');
   } else if (k === 'instguide') body = instGuideHtml();
+  else if (k === 'notifguide') body = notifGuideHtml();
   else if (k === 'lunch') body = lunchDlg();
   else if (k === 'floors') { body = FL.sheet(floorsDoc, me, esc); cls = 'panel flpanel'; }
   else if (k === 'nlist') {
@@ -1349,6 +1398,7 @@ document.addEventListener('click', e => {
   if (at('[data-priook]')) { prioMine(shownM).forEach(y => lsSet(prioKey(y[0], y[1]) + '_ok', '1')); render(); return; }
   if (at('[data-lateok]')) { lateMine(shownM).filter(y => y[1].out).forEach(y => lsSet(lateKey(y[0], y[1]) + '_ok', '1')); render(); return; }
   if (at('[data-xwnok]')) { xwnMine(shownM).forEach(y => lsSet(xwnKey(y[0], y[1]) + '_ok', '1')); render(); return; }
+  if (at('[data-notifbtn]')) { notifClick(); return; }
   if (at('[data-latenotif]')) { try { Notification.requestPermission().then(() => render()); } catch (e) {} return; }
   if (at('[data-dreq]') && !isAdm && me) { const m = data.maids[0]; if (m) DR.check(m); return; }
   if (at('[data-addroom]')) { if (isAdm && viewMaid) dlg = { kind: 'addroom', maid: viewMaid, proxy: true, no: '' }; else if (!isAdm && me) dlg = { kind: 'addroom', maid: addTarget(), no: '' }; drawDlg(); const f = $('#roomno'); if (f) f.focus(); return; }
