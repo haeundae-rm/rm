@@ -3,17 +3,17 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.13-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.13-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.13-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.13-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.13-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.13-1';
-import { setupClock } from './clockui.js?v=2026.12.13-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.13-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.13-2';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.13-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.13-2';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.13-2';
+import { setupClock } from './clockui.js?v=2026.12.13-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import './autoreload.js?v=2026.12.13-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.13-1';
+const APP_VER = '2026.12.13-2';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1229,7 +1229,9 @@ function drawDlg() {
     body = '<h3>' + (dlg.proxy ? esc(dlg.maid) + ' 님 ' : '') + '추가할 객실 호수를 입력해 주세요</h3><input id="roomno" class="roomin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" value="' + esc(dlg.no || '') + '">' +
       (dlg.proxy ? '<h4 class="ih">표시·시간 (필요할 때만)</h4>' + infoForm(dlg) : '') + errP() + btns('취소', ok ? esc(dlg.no) + '호 추가' : '추가', ok);
   } else if (k === 'rinfo') {
-    body = '<h3>' + esc(dlg.room) + '호 표시 바꾸기</h3><p>표시·시간·안내를 고르면 ' + esc(dlg.maid) + ' 님 화면에도 바로 바뀌어요.</p>' + infoForm(dlg) + errP() + btns('취소', '저장', true);
+    body = '<h3>' + esc(dlg.room) + '호 표시 바꾸기</h3><p>표시·시간·안내를 고르면 ' + esc(dlg.maid) + ' 님 화면에도 바로 바뀌어요.</p>' + infoForm(dlg) + errP() + btns('취소', '저장', true) +
+      // 12/13 소장님: 시간 글자(「14시까지 우선정비」)를 누르면 이 창만 떠서 로얄처럼 시간 있는 방은 대신 처리 단추를 못 찾음 → 여기서도 바로 대신 처리로
+      '<button class="sub rinfo" data-act="toroom">' + (recOf(dlg.maid, dlg.room) ? '완료 기록 보기 · 대신 처리' : '정비 완료 대신 처리') + '</button>';
   } else if (k === 'rmroom') {
     if (dlg.proxy) body = '<h3>해당 객실을 제거하시겠습니까?</h3><p>' + esc(dlg.room) + '호 · 정비 대상에 제외됩니다.</p>' + errP() + btns('취소', '제거', true, 'danger');
     else body = '<h3>' + esc(dlg.room) + '호를 제외할까요?</h3><div class="warnbox"><b>' + esc(dlg.room) + ' 객실을 제외하면 아무도 정비하지 않습니다.</b><br>프런트나 관리자 지시가 있었나요?</div><p>맞으면 아래에 <b>' + esc(dlg.room) + '</b>을(를) 직접 입력해 주세요.</p>' +
@@ -1361,6 +1363,7 @@ function onSheet(t, at) {
     dlg = { kind: 'rinfo', maid: dlg.maid, room: dlg.room, tags: PICK.filter(k => x.tags.some(t => tagKey(t) === k)), after: x.after || '', due: x.due || '', note: infoDocs[x.room] ? x.note : noteRest(x) };
     drawDlg(); return;
   }
+  if (dlg && act === 'toroom' && isAdm && dlg.kind === 'rinfo') { dlg = { kind: 'room', maid: dlg.maid, room: dlg.room, proxy: true }; drawDlg(); return; }
   if (dlg && dlg.kind === 'room' && act) {
     const who = dlg.maid, room = dlg.room, px = !!dlg.proxy, mm = $('#memo'); if (mm) dlg.memo = mm.value;
     const memo = String(dlg.memo || '').trim();
