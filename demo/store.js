@@ -44,6 +44,7 @@ export async function signInEmail() { throw Object.assign(new Error('체험 화�
 export async function signOut() {}
 export async function signInAnon() {}
 export async function idToken() { throw new Error('체험 화면에서는 안 돼요'); }
+export async function pushToken() { return ''; }   // 🔔 서버 푸시 (12/18): 체험 화면은 등록 안 함
 export async function get(p) { return D[p] ? copy(D[p]) : null; }
 export async function getQuery(c, w) { return kids(c).filter(p => match(D[p], w || [])).map(p => ({ id: p.split('/').pop(), data: copy(D[p]) })); }
 export async function count(c, w) { return kids(c).filter(p => match(D[p], w || [])).length; }

@@ -3,17 +3,18 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.17-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.18-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.17-3';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.17-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.17-3';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.17-3';
-import { setupClock } from './clockui.js?v=2026.12.17-3';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import './autoreload.js?v=2026.12.17-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.18-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.18-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.18-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.18-1';
+import { setupClock } from './clockui.js?v=2026.12.18-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.18-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.18-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.17-3';
+const APP_VER = '2026.12.18-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -366,7 +367,7 @@ function loadPastAcksAdmin() {
 }
 
 let rT = 0;
-function update() { if (rT) return; rT = requestAnimationFrame(() => { rT = 0; compute(); render(); closeAckedPopup(); maybePopup(); lateCheck(); prioCheck(); xwnCheck(); }); }
+function update() { if (rT) return; rT = requestAnimationFrame(() => { rT = 0; compute(); render(); closeAckedPopup(); maybePopup(); lateCheck(); prioCheck(); xwnCheck(); if (!isAdm && me && devState === 'ok') PS.sync(me); }); }
 // 늦게 들어온 확인 기록으로 이미 확인한 공지가 떠 있으면 닫음
 function closeAckedPopup() { if (dlg && dlg.kind === 'notice' && dlg.must && me && !isAdm && acked(dlg.n, me)) { seenPopup[dlg.n.id] = 1; dlg = null; drawDlg(); } }
 function compute() {
@@ -393,6 +394,7 @@ function offline() { return !navigator.onLine || (dayCache && cacheSince && Date
 // 화면
 // =====================================================================
 const vibe = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+const PS = setupPush(S);   // 🔔 서버 푸시: 알림 허용된 휴대폰은 저절로 등록 (push_rm/{uid})
 const DR = setupDreq({ S, esc, toast: m => toast(m), update: () => update(), vibe: ms => vibe(ms), withTimeout: (p, ms, m) => withTimeout(p, ms, m),
   today: () => today, me: () => me, uid: () => user && user.uid, ver: APP_VER, isDirty: r => isDirty(r), done: (m, x) => !!recOf(recWho(m, x), x.room) });
 // 🕘 출퇴근 (2026-12-09): 화면 · 창 · 누르기는 clockui.js, 셈은 clock.js (허브 출퇴근 이력과 같이 씀)
@@ -583,7 +585,7 @@ function prioCheck() {
   if (soundOn()) try { [0, 0.4].forEach(t => { tone(660, t, 0.2, 'triangle', 0.2); tone(990, t + 0.15, 0.25, 'triangle', 0.16); }); } catch (e) {}
   vibe([300, 120, 300]);
   say('🟠 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('🟠 ' + (chg.length ? '우선정비 시간 변경' : '우선정비'), { body: msg, tag: 'prio-' + rooms, renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟠 ' + (chg.length ? '우선정비 시간 변경' : '우선정비'), { body: msg, tag: 'prio-' + rooms, renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
   render();
 }
 // ---------- 🟣 늦은 퇴실 (11/27)
@@ -617,7 +619,7 @@ function xwnCheck() {
   if (soundOn()) try { [0, 0.5].forEach(t => { tone(784, t, 0.22, 'sine', 0.22); tone(1175, t + 0.18, 0.3, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400]);
   say('🟢 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
   render();
 }
 // 퇴실 순간: 소리 · 진동 · (허락했으면) 휴대폰 알림. 한 방 한 번만 (이 휴대폰에 표시)
@@ -630,7 +632,7 @@ function lateCheck() {
   if (soundOn()) try { [0, 0.5, 1.0].forEach(t => { tone(880, t, 0.22, 'sine', 0.22); tone(1320, t + 0.18, 0.28, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400, 150, 700]);
   say('🔔 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
   render();
 }
 function ventKey() { return 'rm_vent_' + today; }
@@ -1202,8 +1204,14 @@ function notifBtn() {
   return '<button class="tbtn nbtn off" data-notifbtn="1">🔕 알림 ' + (st === 'denied' ? '꺼짐' : '안 됨') + '</button>';
 }
 function notifTest() {
-  try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
-  toast('시험 알림을 보냈어요. 휴대폰 위에 떴는지 봐 주세요.');
+  // 12/18: 등록된 메이드 휴대폰이면 서버에서 진짜 푸시를 보냄 (앱을 꺼 둬도 오는 길 그대로 확인). 안 되면 예전처럼 이 휴대폰이 직접
+  const local = () => { try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {} };
+  if (isAdm || !me || devState !== 'ok') { local(); toast('시험 알림을 보냈어요. 휴대폰 위에 떴는지 봐 주세요.'); return; }
+  toast('서버에 시험 알림을 부탁하는 중…');
+  PS.test(me).then(r => {
+    if (r === true) toast('서버에서 시험 알림을 보냈어요. 10초 안에 휴대폰 위에 뜨면 앱을 꺼 둬도 알림이 와요.');
+    else { local(); toast('서버 알림 등록이 안 됐어요 (' + r + '). 앱을 켜 둘 때만 알림이 와요.'); }
+  });
 }
 function notifClick() {
   const st = notifState();
