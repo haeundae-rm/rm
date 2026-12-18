@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퇴실 음성 안내 시험</title>
+
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#eef7f2);--g:#00a86b;--p:light-dark(#ffd6e0,#3a1a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{background:var(--g);color:#fff;padding:28px 18px 22px}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;font-weight:800}
+header p{margin:0}
+main{max-width:640px;margin:0 auto;padding:18px}
+label{font-weight:800;display:block;margin-bottom:6px}
+input{font:inherit;font-size:24px;width:9ch;padding:8px 10px;border:2px solid var(--ink);border-radius:10px;background:transparent;color:inherit}
+.card{border:2px solid var(--ink);border-radius:14px;padding:14px;margin:16px 0}
+.say{font-size:19px;font-weight:800;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;min-height:52px;padding:0 18px;border-radius:12px;border:0;background:var(--g);color:#fff;flex:1}
+button.slow{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid #d6127e;outline-offset:2px}
+.note{background:var(--p);border-radius:12px;padding:12px 14px;font-size:15px}
+#st{font-size:15px;min-height:1.5em}
+</style></head><body>
+<header><h1>퇴실 음성 안내 시험</h1><p>단추를 누르면 이 휴대폰 목소리로 읽어 드려요. 소리를 켜 주세요.</p></header>
+<main>
+<label for="room">호실</label>
+<input id="room" inputmode="numeric" maxlength="4" value="1613">
+<div id="list"></div>
+<p id="st"></p>
+<p class="note">휴대폰마다 목소리가 조금 달라요 (삼성, 아이폰, 구글). 앱에 넣게 되면 앱 화면이 켜져 있을 때만 읽어요. 화면이 꺼져 있을 때는 지금처럼 알림 소리와 글로 와요.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const split=r=>{r=String(r).replace(/\D/g,'');if(r.length<3)return r+'호';const f=r.slice(0,-2),h=String(+r.slice(-2));return f+'층 '+h+'호'};
+const L=[
+ r=>split(r)+' 퇴실했습니다. 입실 전 벨, 노크 해 주세요.',
+ r=>'퇴실 안내입니다. '+split(r)+' 퇴실했습니다.',
+ r=>String(r)+'호 퇴실했습니다. 입실 전 벨, 노크 해 주세요.'
+];
+const draw=()=>{const r=$('room').value||'1613';$('list').innerHTML=L.map((f,i)=>'<div class="card"><p class="say">'+f(r).replace(/[&<>]/g,'')+'</p><div class="row"><button data-i="'+i+'" data-r="1">보통 속도</button><button class="slow" data-i="'+i+'" data-r="0.8">느리게</button></div></div>').join('')};
+let voice=null;
+const pick=()=>{const v=(speechSynthesis.getVoices()||[]).filter(x=>/^ko/i.test(x.lang));voice=v.find(x=>/Google|Yuna|유나|SMT/i.test(x.name))||v[0]||null};
+if('speechSynthesis' in window){pick();speechSynthesis.onvoiceschanged=pick}else $('st').textContent='이 브라우저는 음성 읽기를 지원하지 않아요. 크롬이나 사파리로 열어 주세요.';
+$('room').addEventListener('input',draw);
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!('speechSynthesis' in window))return;
+ const u=new SpeechSynthesisUtterance(L[+b.dataset.i]($('room').value||'1613'));u.lang='ko-KR';u.rate=+b.dataset.r;if(voice)u.voice=voice;
+ speechSynthesis.cancel();speechSynthesis.speak(u);$('st').textContent='읽는 중… ('+(voice?voice.name:'기본 목소리')+')'; u.onend=()=>{$('st').textContent=''}});
+draw();
+}
+</script>
+</body></html>
