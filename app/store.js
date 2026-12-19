@@ -2,22 +2,30 @@
 // 화면(app.js)은 Firebase 를 직접 모름 → 시험 때 이 파일만 메모리 가짜로 바꿔 끼움
 // 2026-10-31 Firebase 이전 4단계
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut as fbSignOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut as fbSignOut, updateCurrentUser, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   doc, collection, onSnapshot, getDoc, getDocs, getDocFromServer, getCountFromServer, setDoc, deleteDoc, query, where, writeBatch,
-  serverTimestamp, Timestamp
+  serverTimestamp, Timestamp, waitForPendingWrites, connectFirestoreEmulator
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
-const app = initializeApp({
+const CFG = {
   apiKey: 'AIzaSyCyESLB9lGONuwXQUWBz6hPw09u9Zq9yFQ',
   authDomain: 'haeundae-rm.firebaseapp.com',
   projectId: 'haeundae-rm',
   storageBucket: 'haeundae-rm.firebasestorage.app',
   messagingSenderId: '468580994597',
   appId: '1:468580994597:web:b2c841463ec39b577679cc'
-});
+};
+// 📴 정비보고서 오프라인 모드 (12/19): 정비보고서 창(hub/jbr/)은 자기 저장소(브라우저 보관함)를 따로 씀
+//   12/12 고침 뒤엔 허브를 먼저 연 PC 에서 정비보고서 창이 「둘째 창 = 메모리 보관」이 돼서, 인터넷이 끊긴 동안 창을 닫거나 새로고침하면 대기분이 사라졌음
+//   → 이름 붙은 앱('jbr')으로 열면 저장소가 허브와 따로라 정비보고서 창도 늘 PC 에 보관 (여러 창 나눠 쓰기는 여전히 안 씀 = b815 안 남)
+//   로그인은 허브(기본 앱) 로그인을 그대로 옮겨 받음 (같은 프로젝트라 updateCurrentUser 로 복사)
+const JBR = typeof location !== 'undefined' && /\/hub\/jbr\//.test(location.pathname);
+const base = initializeApp(CFG);
+const app = JBR ? initializeApp(CFG, 'jbr') : base;
 const auth = getAuth(app);
+const auth0 = JBR ? getAuth(base) : null;
 // 오프라인 보관: 누른 기록은 휴대폰(브라우저 저장소)에 먼저 남고, 연결되면 자동으로 보냄. 앱을 껐다 켜도 남아 있음
 // 12/12: 여러 창이 저장소를 나눠 쓰는 방식(MultipleTab)을 그만 씀 — 허브 + 정비보고서 따로 창처럼 창이 여럿 열리면
 //   Firestore 안쪽이 꼬여 「INTERNAL ASSERTION FAILED (b815) … reading 'view'」 로 그 창의 저장이 전부 막혔음.
@@ -25,6 +33,14 @@ const auth = getAuth(app);
 let db;
 try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) }); }
 catch (e) { console.warn('오프라인 보관을 켜지 못했어요 (사생활 보호 모드 등)', e); db = initializeFirestore(app, {}); }
+// 시험용: 가짜 서버(에뮬레이터)에 붙기 — 시험 페이지가 window.__FS_EMU 를 넣었을 때만
+if (globalThis.__FS_EMU) { connectFirestoreEmulator(db, '127.0.0.1', globalThis.__FS_EMU.fs); connectAuthEmulator(auth, 'http://127.0.0.1:' + globalThis.__FS_EMU.auth, { disableWarnings: true }); if (auth0) connectAuthEmulator(auth0, 'http://127.0.0.1:' + globalThis.__FS_EMU.auth, { disableWarnings: true }); }
+// 이 창이 PC 에 보관하는 창인지 (true = 창을 닫거나 새로고침해도 대기분이 남음 · false = 같은 저장소를 먼저 연 창이 있어 이 창은 메모리 보관)
+//   Firestore 는 먼저 연 창 하나만 저장소를 씀 → 같은 이름의 잠금을 먼저 잡은 창 = 저장소를 쓰는 창 (창을 닫으면 잠금도 풀림)
+export const keep = { on: null };
+try { navigator.locks.request('fs-keep:' + app.name, { ifAvailable: true }, l => { keep.on = !!l; return l ? new Promise(() => {}) : null; }); } catch (e) { keep.on = true; }
+// 이 창에 쌓인 「아직 서버에 안 간」 저장이 전부 올라가면 끝나는 약속 (새로고침 전에 쌓인 것 포함 — 오프라인이면 연결될 때까지 기다림)
+export function waitPending() { return waitForPendingWrites(db); }
 
 export const SERVER_TIME = { __server: 1 };
 export const kind = 'firebase';
@@ -50,12 +66,27 @@ const q = (c, w) => (w && w.length ? query(col(c), ...w.map(x => where(x[0], x[1
 const snapData = s => dec(s.data({ serverTimestamps: 'estimate' }));
 
 // ---------- 로그인
+// 정비보고서 창: 허브 로그인을 먼저 옮겨 받고 나서 알려 줌 (로그인 화면이 잠깐 보이지 않게)
+const authReady = !auth0 ? Promise.resolve() : (async () => {
+  try {
+    await Promise.all([auth.authStateReady(), auth0.authStateReady()]);
+    const u = auth0.currentUser;   // 허브 로그인을 그대로 따라감 (허브에서 로그아웃했으면 정비보고서 창도 로그아웃)
+    if (u && (!auth.currentUser || auth.currentUser.uid !== u.uid)) await updateCurrentUser(auth, u);
+    else if (!u && auth.currentUser) await fbSignOut(auth);
+  } catch (e) { console.warn('허브 로그인 옮기기', e); }
+})();
 export function onUser(cb) {
-  return onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, anon: u.isAnonymous, email: u.email || '' } : null));
+  let off = null, stop = false;
+  authReady.then(() => { if (!stop) off = onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, anon: u.isAnonymous, email: u.email || '' } : null)); });
+  return () => { stop = true; if (off) off(); };
 }
 export function signInAnon() { return signInAnonymously(auth); }
-export function signInEmail(email, pw) { return signInWithEmailAndPassword(auth, email, pw); }
-export function signOut() { return fbSignOut(auth); }
+export async function signInEmail(email, pw) {
+  if (!auth0) return signInWithEmailAndPassword(auth, email, pw);
+  const r = await signInWithEmailAndPassword(auth0, email, pw);   // 정비보고서 창에서 로그인해도 허브와 같은 로그인 (둘 다)
+  await updateCurrentUser(auth, auth0.currentUser); return r;
+}
+export function signOut() { return auth0 ? Promise.all([fbSignOut(auth), fbSignOut(auth0)]) : fbSignOut(auth); }
 // 로그인 표 (Apps Script '내 근무' 연결에서 본인 확인용). 만료됐으면 새로 받음
 export async function idToken() { const u = auth.currentUser; if (!u) throw new Error('로그인 안 됨'); return u.getIdToken(); }
 
