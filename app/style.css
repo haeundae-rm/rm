@@ -853,6 +853,17 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 .flpanel .flupd{font-size:12px}
 @media (min-width:600px){.flr{grid-template-columns:64px 1fr 1fr 1.6fr;font-size:16px}.flr .fll{font-size:14px}}
 .flr .flk{word-break:keep-all}
+/* 🔑 A키 · B키 담당 객실 (12/20): 내 층 줄마다 한 줄 · 1~17호 띠 (A 파랑 · B 주황, 내 키는 진하게) */
+.flme span{display:block;word-break:keep-all;line-height:1.45}
+.flkey{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.flkh{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:600;color:var(--ink);word-break:keep-all}
+.flkh b{display:inline-block;padding:0 7px;border-radius:6px;color:#fff;font-size:13px;margin-right:4px}.flkh .ka{background:#1F5FD0}.flkh .kb{background:#C2410C}
+.flstrip{display:grid;grid-template-columns:repeat(17,1fr);gap:2px}
+.flc{display:flex;flex-direction:column;align-items:center;border-radius:5px;padding:3px 0;line-height:1.1}
+.flc b{font:700 11px var(--f-num)}.flc i{font-style:normal;font-size:10px;font-weight:800}
+.flc.a{background:#EAF1FD;color:#1F5FD0}.flc.b{background:#FDEEE5;color:#C2410C}
+.flc.a.my{background:#1F5FD0;color:#fff}.flc.b.my{background:#C2410C;color:#fff}
+.flkey p{margin:0;font-size:12.5px;color:var(--muted);word-break:keep-all;line-height:1.4}
 /* 🕘 출퇴근 (12/9): 출근 전 = 남색 테두리 큰 [출근하기] · 출근 뒤 = 한 줄 (출근 시각 · 퇴근) · 정비 끝 = 초록 큰 [오늘 끝! 퇴근하기] */
 .clkband{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
 .clkband.need{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface));padding:10px 12px}
