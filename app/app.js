@@ -3,18 +3,18 @@
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
 import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.20-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2026.12.20-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.20-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.20-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.20-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.20-1';
-import { setupClock } from './clockui.js?v=2026.12.20-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.20-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.20-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.20-2';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.20-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.20-2';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.20-2';
+import { setupClock } from './clockui.js?v=2026.12.20-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.20-2';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.20-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.20-1';
+const APP_VER = '2026.12.20-2';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -840,10 +840,7 @@ function verifyRows(rows, maids, recOfFn) {
   });
   return out;
 }
-function vfCard() {
-  return '<div class="card vfcard"><h3>' + IC.check + '마감 대조</h3><p class="rec" style="margin:0 0 8px">정비가 끝날 무렵 <b>오더테이커 정비보고서</b>(.xlsx)를 고르면 앱의 담당·완료 체크와 객실마다 맞춰 봐요. 종이 레포트에 동그라미 치던 일이에요. 이 기기에서만 보고 아무것도 바꾸지 않아요.</p>' +
-    '<button class="go upbtn" data-verify="1">마감 정비보고서로 대조하기</button></div>';
-}
+// 12/20 소장님 「옛 흔적 정리」: 「마감 대조 (정비보고서 엑셀 ↔ 앱)」 카드 뺌 — 11/28부터 앱 정비보고서가 원본이라 맞춰 볼 엑셀이 없음
 function pickVerify() {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; inp.style.display = 'none';
@@ -904,7 +901,7 @@ if (LINK) admTab = 'link';
 const admTabs = () => ADM_TABS.filter(t => !(t[0] === 'staff' && isHk()));
 function admAlerts() {
   const out = [];
-  if (data.noPlan) out.push('<button class="aal" data-atab="assign">⚠ 오늘 배정이 아직 앱에 없어요 · <b>배정 → 정비보고서 올리기</b></button>');
+  if (data.noPlan) out.push('<button class="aal" data-atab="assign">⚠ 오늘 배정이 아직 앱에 없어요 · <b>허브 정비보고서 → 📱 메이드 휴대폰 보내기</b></button>');
   if (!relay || !relay.at || !relay.ok || Date.now() - relay.at > 12 * 60000) out.push('<button class="aal" data-atab="assign">⚠ ' + relayLine().replace(/<[^>]+>/g, '') + '</button>');
   if (cmp && cmp.day === today && !cmp.ok) out.push('<button class="aal" data-atab="assign">⚠ 오늘 대조 차이 ' + cmp.n + '건 · <b>배정</b>에서 보기</button>');
   const rsa = RS.alert(); if (rsa && admTab !== 'link') out.push('<button class="aal" data-atab="link">' + esc(rsa) + '</button>');
@@ -962,7 +959,7 @@ function renderAdmin() {
   html += '<div class="card"><h3>객실 메모</h3><p class="rec" style="margin:0 0 6px">하자·악취 등 접수는 카톡·전화로 받아요. 여기는 메이드가 남긴 참고 메모예요.</p><div class="list">' + (issues.length ? issues.map(o =>
     '<div class="r"><span><b>' + esc(o.x.room) + '</b> · ' + esc(o.m.name) + (o.r.issues.length ? ' · ' + esc(o.r.issues.join(', ')) : '') + (o.r.memo ? '<br><small>' + esc(o.r.memo) + '</small>' : '') + '</span><span>' + hm(o.r.at) + '</span></div>').join('') : '<div class="r"><span>아직 없어요.</span><span></span></div>') + '</div></div>';
   } else if (admTab === 'assign') {
-    html += '<div class="card"><h3>연결 상태</h3><div>' + relayLine() + '</div>' + cmpLine() + '</div>' + (HUB ? '' : upCard()) + vfCard();   // 허브 안에선 정비보고서 올리기는 허브 쪽에 있음
+    html += '<div class="card"><h3>연결 상태</h3><div>' + relayLine() + '</div>' + cmpLine() + '</div>' + (HUB ? '' : upCard());   // 허브 안에선 정비보고서 올리기는 허브 쪽에 있음
   const chg = data.changes || [];
     if (chg.length) {
       const owner = {}; data.maids.forEach(m => m.rooms.forEach(x => { (owner[x.room] = owner[x.room] || []).push(m.name); }));
