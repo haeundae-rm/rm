@@ -927,3 +927,4 @@ section.sum .saving{padding:8px 12px}
 .room{border-radius:20px}
 .room .no{font-family:Inter,sans-serif;font-weight:700;letter-spacing:-.03em}
 .room.done{background:linear-gradient(180deg,#F5FBF7,#EDF7F1)}
+section.sum .teamb{color:#1D3A6E;background:#E8C77A;border-color:#E8C77A}   /* 12/20 남색 칸 위 「2인 1조」 표시: 금색 바탕·남색 글씨 (남색 위 남색 안 보임) */
