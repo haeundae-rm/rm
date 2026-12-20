@@ -883,3 +883,47 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 .band.clkpast{background:#FFF6D6;border:1.5px solid #E7C46A;color:#5A4300}
 .band.clkpast b{display:block;color:#5A4300}
 .band.clkpast button.go{background:var(--accent);color:#fff}
+/* ===== 12/20 새 디자인 (허브 7번 「밝은 벤토판」과 같은 결) =====
+   밝은 바탕 그라데이션 · 흰 반투명 머리띠 · 남색 주인공 칸(금색 숫자) · 둥근 객실 카드.
+   관리자 화면(body.adm)은 남색 머리띠 그대로. 글자 크기·한글 글꼴 그대로, 숫자·영문만 Inter. */
+:root{--f-body:Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px rgba(15,23,42,.05)}
+@media screen{body{background:radial-gradient(800px 500px at -20% -10%,#DCE6F6 0,transparent 60%),radial-gradient(700px 500px at 120% 110%,#F4E9D3 0,transparent 55%),#EEF1F6;background-attachment:fixed}}
+body:not(.adm) .top{background:linear-gradient(var(--navy) 0 env(safe-area-inset-top),rgba(255,255,255,.88) 0);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #E2E8F0;box-shadow:0 6px 18px -14px rgba(15,23,42,.3)}
+body:not(.adm) .top h1{color:#0F172A;font-weight:800;letter-spacing:-.2px}
+body:not(.adm) .top .date{color:#64748B}
+body:not(.adm) .mechip{background:linear-gradient(135deg,#16305A,#1D3A6E);color:#fff;box-shadow:0 6px 14px -6px rgba(11,31,58,.5)}
+body:not(.adm) .tbtn,body:not(.adm) .snd-btn,body:not(.adm) .mw-btn{background:#fff;border:1px solid #D5DDE8;color:#334155;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+body:not(.adm) .mw-btn{color:#1D3A6E}
+body:not(.adm) .tbtn.lf-btn{background:#FFF7E6;border-color:#F2D49B;color:#7A4B00}
+body:not(.adm) .tbtn.nbtn.off{background:#FDEDEF;border-color:#F5C2C8;color:#B23A48}
+body:not(.adm) .tbtn.nbtn.ask{background:#C8A96A;border-color:#C8A96A;color:#fff}
+/* 주인공 칸: 남색 */
+section.sum{position:relative;overflow:hidden;background:linear-gradient(135deg,#0B1F3A 0%,#16305A 55%,#1D3A6E 100%);color:#fff;border:0;border-radius:24px;box-shadow:0 18px 40px -14px rgba(11,31,58,.55)}
+section.sum>*{position:relative}
+section.sum:before{content:"";position:absolute;right:-90px;top:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(232,199,122,.22),transparent 65%);pointer-events:none}
+section.sum:after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,199,122,.7),transparent);pointer-events:none}
+section.sum .who,section.sum .who .each{color:rgba(255,255,255,.7)}
+section.sum .who b{color:#fff}
+section.sum .greet{color:#fff}
+section.sum .greet em,section.sum .greet em.n,section.sum .greet .n{color:#E8C77A;font-weight:700;letter-spacing:-.04em}
+section.sum.alldone{background:linear-gradient(135deg,#0B1F3A 0%,#16305A 55%,#1D3A6E 100%)}
+section.sum.alldone .greet em{color:#8EE0AE}
+section.sum .stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff}
+section.sum .stat b,section.sum .stat .of,section.sum .stat span,section.sum .stat b small{color:inherit}
+section.sum .stat span,section.sum .stat b small{opacity:.85}
+section.sum .stat.due{background:rgba(229,83,99,.2);border-color:rgba(255,156,138,.45);color:#FFD1CB}
+section.sum .stat.dirty{background:rgba(45,212,191,.14);border-color:rgba(94,234,212,.35);color:#B6F0E6}
+section.sum .stat.zero{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.6)}
+section.sum.alldone .stat.done b,section.sum.alldone .stat .of{color:#8EE0AE}
+section.sum .meter{background:rgba(255,255,255,.14)}
+section.sum .meter>i{background:linear-gradient(90deg,#C8A96A,#E8C77A)}
+section.sum.alldone .meter>i{background:linear-gradient(90deg,#4CC27E,#8EE0AE)}
+section.sum .alert,section.sum .dirtyline,section.sum .keyret p,section.sum .saving{background:rgba(255,255,255,.95);border-radius:16px}
+section.sum .saving{padding:8px 12px}
+/* 알림 띠 · 객실 카드 */
+.priob,.lateb{border-radius:20px}
+.lateb:not(.go){background:#F6F1FC}
+.sec{color:#475569;font-weight:700}
+.room{border-radius:20px}
+.room .no{font-family:Inter,sans-serif;font-weight:700;letter-spacing:-.03em}
+.room.done{background:linear-gradient(180deg,#F5FBF7,#EDF7F1)}
