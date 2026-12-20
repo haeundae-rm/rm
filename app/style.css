@@ -928,3 +928,11 @@ section.sum .saving{padding:8px 12px}
 .room .no{font-family:Inter,sans-serif;font-weight:700;letter-spacing:-.03em}
 .room.done{background:linear-gradient(180deg,#F5FBF7,#EDF7F1)}
 section.sum .teamb{color:#1D3A6E;background:#E8C77A;border-color:#E8C77A}   /* 12/20 남색 칸 위 「2인 1조」 표시: 금색 바탕·남색 글씨 (남색 위 남색 안 보임) */
+/* 12/20 오늘 날씨: 제목 아래 한 줄 (해운대, app/weather.js) */
+.top .wx{flex-basis:100%;display:flex;align-items:center;gap:6px;margin-top:-2px;color:#0F172A;white-space:nowrap;overflow:hidden}
+.top .wx[hidden]{display:none}
+.top .wx svg{width:22px;height:22px;flex:none}
+.top .wx b{font:600 17px/1 Inter,sans-serif;letter-spacing:-.02em}
+.top .wx small{font-size:12px;color:#64748B;font-weight:600;margin-left:2px;overflow:hidden;text-overflow:clip}
+.top .wx small i{font-style:normal;color:#2F6FD0}
+body.adm .top .wx,body.adm .top .wx small{color:#fff}
