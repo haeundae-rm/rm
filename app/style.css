@@ -791,11 +791,14 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 @keyframes ltb{50%{box-shadow:0 0 0 4px #7c3aed55}}
 /* 🟢 하비스 퇴실 알림 (12/17) — 하비스 퇴실 녹색 */
 .room.xwout{border-color:#4D7C0F;box-shadow:inset 5px 0 0 #4D7C0F,0 0 0 2px #4d7c0f44}
-.room .xnl{display:block;font-size:13px;font-weight:800;color:#3F6212;margin:2px 0}
-.room .xnl.cy{color:#475569}
+/* 12/24 소장님(시안 B): 「퇴실」만 녹색 칸 · 글자 13 → 16/15 (옆 메모 15 와 어울리게) · 이월 방도 같은 녹색 */
+.room .xnl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:#3F6212;margin:2px 0}
+.room .xnl b{background:#4D7C0F;color:#fff;border-radius:8px;padding:3px 9px;font-size:16px;font-weight:800;line-height:1.35;white-space:nowrap}
+.room .xnl i{font-style:normal;font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .xwnb{display:flex;gap:12px;align-items:center;background:#4D7C0F;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}
-.xwnb .vi{font-size:26px;line-height:1}.xwnb .vt{flex:1;font-size:15px;line-height:1.45}.xwnb .vt b{display:block}
-.xwnb button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;background:#fff;color:#3F6212}.xwnb .ln{margin-top:6px;background:#3F6212;color:#fff;padding:6px 10px;font-size:13px}
+.xwnb .vi{font-size:26px;line-height:1}.xwnb .vt{flex:1;font-size:16px;line-height:1.45;word-break:keep-all}.xwnb .vt b{display:block;font-size:18px;line-height:1.35}
+.xwnb button{border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:800;background:#fff;color:#3F6212}.xwnb .ln{margin-top:6px;background:#3F6212;color:#fff;padding:6px 10px;font-size:13px}
+@media (max-width:370px){.xwnb{gap:10px}.xwnb .vt{font-size:15px}.xwnb button{padding:10px 12px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){.room.lateout,.lateb.go{animation:none}}
 
 /* 🟠 우선정비 (11/27): 허브에서 지정 = 주황 테두리 · 위 주황 띠 (늦은 퇴실 보라와 구별) */
