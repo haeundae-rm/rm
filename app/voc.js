@@ -93,9 +93,92 @@ export async function findCleaner(S, room, ci) {
   return { maid: '', day: ci, at: 0, how: '기록 없음', more: [] };
 }
 
+// 연박 중 정비 (12/24): 투숙 중간(입실 다음 날 ~ 퇴실 전날)에 그 방을 정비한 다른 사람 → 누구 책임인지 확실하지 않음
+export const nightsOf = x => (x.ci && x.co ? Math.round((Date.parse(x.co + 'T00:00:00Z') - Date.parse(x.ci + 'T00:00:00Z')) / 864e5) : 0);
+export async function findMid(S, x, maid) {
+  const n = Math.min(nightsOf(x), 31), out = [];
+  if (!x.room || n < 2) return out;
+  const days = []; for (let i = 1; i < n; i++) days.push(addDays(x.ci, i));
+  const L = await Promise.all(days.map(d => S.getQuery('days/' + d + '/recs', [['room', '==', x.room]])));
+  L.forEach(ds => ds.forEach(d => { const r = d.data; if ((r.status === '완료' || r.status === '이상') && r.maid && r.maid !== maid && out.indexOf(r.maid) < 0) out.push(r.maid); }));
+  return out;
+}
+
+// ---------- 👩 룸메이드별 정비 약점 (2026-12-24 소장님) — 저장된 글을 볼 때마다 다시 읽어 나눔 (예전에 저장한 건도 그대로 됨)
+const LINEN = /침구|이불|시트|베개|베갯|린넨|타올|타월|수건|요\s?커버/, GOODS = /비품|어메니티|수건|타월|타올|휴지|컵|슬리퍼|칫솔|치약|생수|커피|샴푸|린스|바디워시|비누|드라이기|수저|식기|쓰레기봉투/;
+export const WEAK = [   // [이름, 표 머리글, 맞는지, 확인할 곳]
+  ['머리카락', '머리<br>카락', t => /머리카락|머리칼|체모|음모|털(?!어|었|털)/.test(t), '욕실 배수구·바닥 구석, 침대 밑, 베개·이불 위를 마지막에 한 번 더 보기'],
+  ['먼지', '먼지', t => /먼지|거미줄/.test(t), '침대와 벽 사이, 가구 위·뒤, TV 뒤, 창틀을 마른걸레로 닦기'],
+  ['얼룩·물때', '얼룩<br>물때', t => /얼룩|물때|곰팡이|오염|자국|끈적|찌꺼기|이물질|음식물|세척|설거지|(찌든|묵은|손|기름)\s?때|때가\s?(끼|낀|껴|많|묻)/.test(t), '세면대·수전·샤워부스·거울 물기, 식기 세척 상태, 바닥 끈적임 확인하기'],
+  ['냄새', '냄새', t => /냄새|악취|퀴퀴|꿉꿉|찌린내|쩐내|담배/.test(t), '들어가자마자 환기, 배수구·쓰레기통·냉장고 확인. 계속 나면 시설에 알리기'],
+  ['침구·수건 청결', '침구<br>수건', t => LINEN.test(t) && /청결|더럽|더러|얼룩|오염|냄새|위생|지저분|찝찝|누렇|누런|교체|안\s?갈|구겨|자국/.test(t), '시트·이불·수건을 펼쳐 얼룩을 보고, 재사용 없이 모두 교체했는지 확인하기'],
+  ['비품 빠짐', '비품', t => GOODS.test(t) && /없(?!이)|부족|누락|모자라|모자란|빠져|빠졌|빠진|미비|보충|안\s?채/.test(t), '나오기 전에 비품 목록대로 개수를 세고 나오기'],
+  ['청소 전반', '전반', null, '나오기 전에 문 앞에서 방 전체를 한 번 둘러보기']
+];
+const PLACES = [['욕실', /욕실|화장실|세면|변기|샤워|욕조|배수구|수전/], ['침실', /침대|침구|이불|시트|베개|매트리스|침실|안방/], ['주방', /주방|싱크|식기|그릇|컵|냄비|수저|냉장고|밥솥|포트|전자레인지|인덕션/],
+  ['거실·바닥', /거실|소파|쇼파|바닥|식탁|테이블|카펫/], ['현관·창가', /현관|신발장|창틀|창문|베란다|발코니/]];
+export function weakOf(text) {
+  const t = String(text || ''), k = WEAK.filter(w => w[2] && w[2](t)).map(w => w[0]);
+  if (!k.length) k.push(/청소|청결|정비|지저분|더럽|더러|위생|정돈|정리|깨끗/.test(t) ? '청소 전반' : '기타');
+  return k;
+}
+export function placesOf(text) { return PLACES.filter(p => p[1].test(String(text || ''))).map(p => p[0]); }
+// 이 건을 그분 책임으로 셀 수 있나: '' = 셈 · 글자 = 「참고」 까닭 (판단에서 뺌)
+//   mid = 연박 중간에 정비한 다른 사람들 (undefined = 아직 모름 · null = 못 읽음)
+export function doubtOf(x, mid) {
+  if (x.maidHow === '관리자 지정') return '';
+  if (/배정 기준/.test(x.maidHow || '')) return '완료 기록 없이 배정만 있음';
+  if (nightsOf(x) < 2) return '';
+  if (mid === undefined) return '연박 — 확인 중';
+  if (mid === null) return '연박 — 중간 정비 기록을 못 읽음';
+  return mid.length ? '연박 중 ' + mid.join(', ') + ' 님도 정비' : '';
+}
+export const WEAK_MIN = 3, WATCH_MIN = 2, CMP_MIN = 5;   // 같은 유형 3건 = 반복 약점 · 2건 = 지켜보기 · 비교할 다른 분들 불만이 5건은 있어야 견줌
+/** list = 기간 안 VOC, midOf(x) = 연박 확인 결과 → { rows: 사람마다, lost: 정비 불만인데 룸메이드를 못 찾은 건, all: 유형별 전체 건수, n } */
+export function analyzeMaids(list, midOf) {
+  const by = {}, lost = [];
+  (list || []).forEach(x => {
+    if ((x.resp || []).indexOf('정비') < 0) return;
+    const nm = String(x.maid || '').trim();
+    if (!nm) { if (x.kind !== '칭찬') lost.push(x); return; }
+    const m = by[nm] = by[nm] || { name: nm, good: [], bad: [], ref: [], cnt: {}, seen: {} };
+    if (x.kind === '칭찬') { m.good.push(x); return; }
+    const why = doubtOf(x, midOf ? midOf(x) : []); if (why) { m.ref.push({ x, why }); return; }
+    // 같은 투숙(객실·입실일)에서 온 여러 건은 유형마다 한 번만 셈 → 손님 한 분이 여러 줄 적어도 「반복」 아님
+    m.bad.push(x);
+    weakOf(x.text).forEach(k => { const s = k + '|' + (x.room || '') + '|' + (x.ci || x.id || ''); if (m.seen[s]) return; m.seen[s] = 1; m.cnt[k] = (m.cnt[k] || 0) + 1; });
+  });
+  const rows = Object.values(by), all = {};
+  rows.forEach(m => { m.n = new Set(m.bad.map(x => (x.room || '') + '|' + (x.ci || x.id || ''))).size; Object.keys(m.cnt).forEach(k => { all[k] = (all[k] || 0) + m.cnt[k]; }); });
+  const n = rows.reduce((a, m) => a + m.n, 0);
+  rows.forEach(m => {
+    m.weak = WEAK.map(w => w[0]).filter(k => (m.cnt[k] || 0) >= WATCH_MIN).map(k => {
+      const c = m.cnt[k], on = n - m.n, share = c / m.n, others = on >= CMP_MIN ? ((all[k] || 0) - c) / on : null;
+      const pl = {}; m.bad.forEach(x => { if (weakOf(x.text).indexOf(k) >= 0) placesOf(x.text).forEach(p => { pl[p] = (pl[p] || 0) + 1; }); });
+      return { k, c, share, others, common: others !== null && share <= others, places: Object.keys(pl).sort((a, b) => pl[b] - pl[a]).map(p => [p, pl[p]]) };
+    }).sort((a, b) => (a.common - b.common) || b.c - a.c);
+    const own = m.weak.filter(w => !w.common);
+    m.lv = own.some(w => w.c >= WEAK_MIN) ? 'weak' : own.length ? 'watch' : m.n >= WEAK_MIN ? 'mixed' : m.n || m.ref.length ? 'few' : 'good';
+    delete m.seen;
+  });
+  const O = { weak: 0, watch: 1, mixed: 2, few: 3, good: 4 };
+  rows.sort((a, b) => O[a.lv] - O[b.lv] || b.n - a.n || b.ref.length - a.ref.length || b.good.length - a.good.length || (a.name < b.name ? -1 : 1));
+  return { rows, lost, all, n };
+}
+export const LV = { weak: '반복 약점', watch: '지켜보기', mixed: '뚜렷한 약점 없음', few: '판단 보류', good: '칭찬만' };
+const MCSS = '<style>.vm-t{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}.vm-t th{font-size:12px;font-weight:700;color:var(--muted);padding:4px 0;line-height:1.25;border-bottom:1px solid var(--line);word-break:keep-all}.vm-t th:first-child,.vm-t td:first-child{width:27%;text-align:left}' +
+  '.vm-t td{text-align:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;color:var(--muted)}.vm-t tr.vm-r{cursor:pointer}.vm-t tr.vm-r button{all:unset;cursor:pointer;font-weight:800;font-size:15px;color:var(--ink);display:block}.vm-t tr.vm-r button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}' +
+  '.vm-t td.c1{color:var(--ink);font-weight:700}.vm-t td.c2{background:#fff1d6;color:#7a4a00;font-weight:800}.vm-t td.c3{background:var(--warn-red);color:#fff;font-weight:800}.vm-t td small{display:block;font-size:11px;font-weight:600;color:var(--muted)}' +
+  '.vm-lv{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted)}.vm-lv.weak{background:var(--warn-red);color:#fff}.vm-lv.watch{background:#fff1d6;color:#7a4a00}.vm-lv.good{background:#1f8a4c;color:#fff}' +
+  '.vm-t td.vm-d{text-align:left;padding:4px 0 14px;border-top:0;color:var(--ink)}.vm-w{border-radius:10px;padding:10px 12px;margin:6px 0;background:color-mix(in srgb,var(--navy) 6%,var(--surface));line-height:1.55}.vm-w p{margin:2px 0 0}.vm-l{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;line-height:1.5}.vm-l small{color:var(--muted);display:block}' +
+  '.vm-l button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:5px 12px;font:700 13px var(--f-body);cursor:pointer}.vm-h{font-weight:800;margin:12px 0 2px}.vm-per{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}</style>';
+const PER = [['3', '최근 3개월'], ['6', '최근 6개월'], ['y', '올해'], ['all', '전체']];
+
 export function setupVoc(ctx) {
   const { S, esc, say } = ctx;
-  let docs = [], sub = null, draft = null, busy = false, view = { tab: 'list', ym: '', year: '', who: '' };
+  let docs = [], sub = null, draft = null, busy = false, view = { tab: 'list', ym: '', year: '', who: '', per: '6' };
+  const mids = {};   // 연박 확인 결과 (문서 이름|객실|날짜|정비자 → 다른 사람들 · null = 못 읽음)
+  let midBusy = false;
   const year0 = () => ctx.today().slice(0, 4);
   function start() {
     if (sub) return;
@@ -120,7 +203,49 @@ export function setupVoc(ctx) {
       '<div class="vresp">' + RESP.map(r => chip(x.resp.indexOf(r) >= 0, r, key + ' data-resp="' + r + '"')).join('') + (x.types && x.types.length ? '<span class="vtypes">' + esc(x.types.join(' · ')) + '</span>' : '') + '</div>' + maidRow +
       (isDraft ? '' : '<div class="vacts">' + (x.resp.indexOf('정비') >= 0 && x.room ? '<button ' + key + ' data-vmaid="1">정비자 고치기</button>' : '') + '<button ' + key + ' data-vdel="1" class="dangerl">' + (view.del === x.id ? '한 번 더 누르면 지워져요' : '지우기') + '</button></div>') + '</div>';
   }
-  function inRange(x) { const y = view.year || year0(); if (view.tab === 'year') return x.date.slice(0, 4) === y; return x.date.slice(0, 7) === (view.ym || ctx.today().slice(0, 7)); }
+  function perFrom() { const t = ctx.today(); return view.per === 'all' ? '' : view.per === 'y' ? t.slice(0, 4) + '-01-01' : shiftYm(t.slice(0, 7), -Number(view.per)) + t.slice(7); }
+  const midKey = x => [x.id, x.room, x.ci, x.co, x.maid].join('|');
+  const midOf = x => (Array.isArray(x.mid) && x.midFor === x.maid ? x.mid : mids[midKey(x)]);
+  // 예전에 저장한 연박 건: 이 화면을 열 때 한 번만 중간 정비 기록을 읽음 (문서는 안 고침)
+  function loadMids(list) {
+    if (midBusy) return;
+    const need = list.filter(x => x.maid && x.kind !== '칭찬' && (x.resp || []).indexOf('정비') >= 0 && doubtOf(x, midOf(x)) === '연박 — 확인 중');
+    if (!need.length) return;
+    midBusy = true;
+    Promise.all(need.map(x => findMid(S, x, x.maid).then(v => { mids[midKey(x)] = v; }, e => { console.warn('연박 정비 기록', e); mids[midKey(x)] = null; }))).then(() => { midBusy = false; ctx.render(); });
+  }
+  const pct = v => Math.round(v * 100) + '%';
+  function maidLine(x, why) {
+    return '<div class="vm-l"><span>' + esc(x.text) + '<small>' + (x.room ? esc(x.room) + '호' : '호수 없음') + (x.ci ? ' · ' + md(x.ci) + (x.co ? '~' + md(x.co) : '') + ' 투숙' : '') + (x.maidDay ? ' · ' + md(x.maidDay) + ' 정비' : '') + (x.kind === '칭찬' ? '' : ' · ' + esc(weakOf(x.text).join(', '))) + (why ? '<br><b>' + esc(why) + '</b>' : '') + '</small></span>' +
+      (x.room ? '<button data-vid="' + esc(x.id) + '" data-vmaid="1">정비자 고치기</button>' : '') + '</div>';
+  }
+  function maidDetail(m) {
+    let h = m.weak.map(w => '<div class="vm-w"><b>' + esc(w.k) + ' ' + w.c + '건</b> · 불만 ' + m.n + '건 중 ' + pct(w.share) + (w.others === null ? '' : ' (다른 분들 ' + pct(w.others) + ')') +
+      (w.common ? '<p>다른 분들에게도 비슷하게 많은 문제예요. 개인 약점보다 모두에게 같이 알릴 내용이에요.</p>' : '') + (w.places.length ? '<p>글에 나온 곳: ' + esc(w.places.map(p => p[0] + ' ' + p[1]).join(', ')) + '</p>' : '') +
+      '<p>확인할 점: ' + esc(WEAK.filter(z => z[0] === w.k)[0][3]) + '</p></div>').join('');
+    if (m.lv === 'few' && !m.weak.length) h += '<div class="vm-w">건수가 적어서 약점이라고 보기 어려워요.</div>';
+    if (m.lv === 'mixed' && !m.weak.length) h += '<div class="vm-w">같은 유형이 되풀이되지 않았어요.</div>';
+    if (m.bad.length) h += '<p class="vm-h">불만 ' + m.bad.length + '건</p>' + m.bad.map(x => maidLine(x)).join('');
+    if (m.ref.length) h += '<p class="vm-h">참고 ' + m.ref.length + '건 (판단에 넣지 않음)</p>' + m.ref.map(o => maidLine(o.x, o.why)).join('');
+    if (m.good.length) h += '<p class="vm-h">칭찬 ' + m.good.length + '건</p>' + m.good.map(x => maidLine(x)).join('');
+    return h;
+  }
+  function maidHtml(list) {
+    loadMids(list);
+    const A = analyzeMaids(list, midOf), W = WEAK.map(w => w[0]), top = W.filter(k => A.all[k]).sort((a, b) => A.all[b] - A.all[a]).slice(0, 3);
+    let h = MCSS + '<div class="card"><h3>룸메이드별 정비 약점</h3><p class="rec" style="margin:0 0 8px">이름을 누르면 내용과 확인할 점이 나와요. 같은 유형 ' + WATCH_MIN + '건이면 지켜보기, ' + WEAK_MIN + '건부터 반복 약점이에요.' + (top.length ? ' 전체에서 많은 유형은 <b>' + esc(top.map(k => k + ' ' + A.all[k]).join(', ')) + '</b>이에요.' : '') + '</p>' + (midBusy ? '<p class="rec">연박 방의 정비 기록을 확인하고 있어요…</p>' : '');
+    if (!A.rows.length) h += '<p class="rec" style="margin:0">이 기간에 룸메이드와 이어진 건이 없어요.</p>';
+    else h += '<table class="vm-t"><thead><tr><th>이름</th><th>불만</th>' + WEAK.map(w => '<th>' + w[1] + '</th>').join('') + '<th>칭찬</th></tr></thead><tbody>' + A.rows.map(m => {
+      const on = view.who === m.name, com = {}; m.weak.forEach(w => { com[w.k] = w.common; });
+      return '<tr class="vm-r" data-vwho="' + esc(m.name) + '"><td><button aria-expanded="' + on + '">' + esc(m.name) + '</button><span class="vm-lv ' + m.lv + '">' + LV[m.lv] + '</span></td><td class="c1">' + m.n + (m.ref.length ? '<small>참고 ' + m.ref.length + '</small>' : '') + '</td>' +
+        W.map(k => { const c = m.cnt[k] || 0; return '<td class="' + (!c ? '' : com[k] || c < WATCH_MIN ? 'c1' : c >= WEAK_MIN ? 'c3' : 'c2') + '">' + (c || '·') + '</td>'; }).join('') + '<td>' + (m.good.length || '·') + '</td></tr>' +
+        (on ? '<tr><td class="vm-d" colspan="' + (W.length + 3) + '">' + maidDetail(m) + '</td></tr>' : '');
+    }).join('') + '</tbody></table><p class="rec" style="margin:10px 0 0">한 건에 유형이 여러 개일 수 있어요. 정비한 방 수는 반영하지 않아서, 방을 많이 맡은 분은 불만 건수도 많을 수 있어요. 관리자만 보는 화면이에요.</p>';
+    h += '</div>';
+    if (A.lost.length) h += '<div class="card"><h3>룸메이드를 못 찾은 정비 불만 ' + A.lost.length + '건</h3><p class="rec" style="margin:0">누구에게도 세지 않았어요. 아는 건은 「정비자 고치기」로 넣어 주세요.</p>' + A.lost.map(x => maidLine(x, x.room ? x.ci ? '정비 기록 없음' : '투숙 날짜 없음' : '')).join('') + '</div>';
+    return h;
+  }
+  function inRange(x) { if (view.tab === 'maid') return x.date >= perFrom(); const y = view.year || year0(); if (view.tab === 'year') return x.date.slice(0, 4) === y; return x.date.slice(0, 7) === (view.ym || ctx.today().slice(0, 7)); }
   function stats(list) {
     const maid = {}, room = {}, type = {}; let good = 0, bad = 0, goodAll = 0;
     list.forEach(x => {
@@ -157,12 +282,14 @@ export function setupVoc(ctx) {
     const all = docs || [], ym = view.ym || ctx.today().slice(0, 7), y = view.year || year0();
     const list = all.filter(inRange).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.room || '') < (b.room || '') ? -1 : 1));
     const st = stats(list);
-    h += '<nav class="vtabs">' + [['list', '이번 달 목록'], ['year', '연간 누계']].map(t => '<button data-vtab="' + t[0] + '" aria-pressed="' + (view.tab === t[0]) + '">' + t[1] + '</button>').join('') +
-      '<span class="vper">' + (view.tab === 'year' ? '<button data-vy="-1">‹</button><b>' + y + '년' + (y < '2027' ? ' (시범)' : '') + '</b><button data-vy="1">›</button>'
-        : '<button data-vm="-1">‹</button><b>' + Number(ym.slice(0, 4)) + '년 ' + Number(ym.slice(5)) + '월</b><button data-vm="1">›</button>') + '</span>' +
+    h += '<nav class="vtabs">' + [['list', '이번 달 목록'], ['maid', '룸메이드별 약점'], ['year', '연간 누계']].map(t => '<button data-vtab="' + t[0] + '" aria-pressed="' + (view.tab === t[0]) + '">' + t[1] + '</button>').join('') +
+      (view.tab === 'maid' ? '<span class="vper"></span>' : '<span class="vper">' + (view.tab === 'year' ? '<button data-vy="-1">‹</button><b>' + y + '년' + (y < '2027' ? ' (시범)' : '') + '</b><button data-vy="1">›</button>'
+        : '<button data-vm="-1">‹</button><b>' + Number(ym.slice(0, 4)) + '년 ' + Number(ym.slice(5)) + '월</b><button data-vm="1">›</button>') + '</span>') +
       '<button class="vcsv" data-vcsv="1">엑셀 내려받기</button></nav>';
-    h += '<div class="kpis"><div class="kpi"><b>' + st.bad + '</b><span>개선(불만)</span></div><div class="kpi vgood"><b>' + st.goodAll + '</b><span>칭찬</span></div><div class="kpi"><b>' + Object.keys(st.maid).length + '</b><span>관련 메이드</span></div></div>';
-    if (view.tab === 'list') {
+    if (view.tab !== 'maid') h += '<div class="kpis"><div class="kpi"><b>' + st.bad + '</b><span>개선(불만)</span></div><div class="kpi vgood"><b>' + st.goodAll + '</b><span>칭찬</span></div><div class="kpi"><b>' + Object.keys(st.maid).length + '</b><span>관련 메이드</span></div></div>';
+    if (view.tab === 'maid') {
+      h += '<div class="vm-per">' + PER.map(t => chip(view.per === t[0], t[1], 'data-vper="' + t[0] + '"')).join('') + '</div>' + maidHtml(list);
+    } else if (view.tab === 'list') {
       h += list.length ? list.map(x => itemCard(x, 0, false)).join('') : '<div class="card"><p class="rec" style="margin:0">이 달에 저장된 VOC가 없어요.</p></div>';
     } else {
       const ms = Object.keys(st.maid).sort((a, b) => st.maid[b].bad - st.maid[a].bad || st.maid[b].good - st.maid[a].good || (a < b ? -1 : 1));
@@ -178,7 +305,7 @@ export function setupVoc(ctx) {
   }
   // ---------- 동작
   async function match(items) {
-    await Promise.all(items.map(async x => { if (x.room && x.ci) { x.cleaner = await findCleaner(S, x.room, x.ci); } else x.cleaner = { maid: '', how: x.room ? '투숙 날짜 없음' : '호수 없음', day: '', at: 0, more: [] }; }));
+    await Promise.all(items.map(async x => { if (x.room && x.ci) { x.cleaner = await findCleaner(S, x.room, x.ci); if (x.cleaner.maid) { try { x.cleaner.mid = await findMid(S, x, x.cleaner.maid); } catch (e) { /* 볼 때 다시 확인 */ } } } else x.cleaner = { maid: '', how: x.room ? '투숙 날짜 없음' : '호수 없음', day: '', at: 0, more: [] }; }));
   }
   function parse() {
     const t = (document.getElementById('voctxt') || {}).value || '';
@@ -196,6 +323,7 @@ export function setupVoc(ctx) {
       const c = x.cleaner || {}, maid = x.resp.indexOf('정비') >= 0 ? c.maid || '' : '';
       const data = { date: x.date, kind: x.kind, cat: x.cat, text: x.text, raw: x.raw, room: x.room, ci: x.ci, co: x.co, resp: x.resp, types: x.types,
         maid, maidDay: maid ? c.day || '' : '', maidAt: maid ? c.at || 0 : 0, maidHow: maid ? c.how || '' : '', trial: trial(x.date), by: ctx.who(), at: S.SERVER_TIME };
+      if (maid && Array.isArray(c.mid)) { data.mid = c.mid; data.midFor = maid; }   // 연박 중 정비한 다른 사람
       return x.force ? S.add('voc', data).done : S.set('voc/' + vocId(x), data);   // '그래도 저장'은 새 이름으로 (같은 이름이면 덮어써짐)
     });
     Promise.all(jobs).then(() => { busy = false; const n = list.length; draft = null; say('VOC ' + n + '건을 저장했어요.'); ctx.render(); })
@@ -205,11 +333,11 @@ export function setupVoc(ctx) {
   function csv() {
     const list = (docs || []).filter(inRange).sort((a, b) => (a.date < b.date ? -1 : 1));
     const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const rows = [['공유일', '구분', '분류(원문)', '객실', '입실', '퇴실', '책임', '유형', '마지막 정비자', '정비일', '근거', '내용', '시범']].concat(list.map(x =>
-      [x.date, x.kind, x.cat, x.room, x.ci, x.co, (x.resp || []).join('·'), (x.types || []).join('·'), x.maid || '', x.maidDay || '', x.maidHow || '', x.text, x.trial ? '시범' : '']));
+    const rows = [['공유일', '구분', '분류(원문)', '객실', '입실', '퇴실', '책임', '유형', '마지막 정비자', '정비일', '근거', '내용', '시범', '정비 약점', '나온 곳', '참고(판단에서 뺀 까닭)']].concat(list.map(x =>
+      [x.date, x.kind, x.cat, x.room, x.ci, x.co, (x.resp || []).join('·'), (x.types || []).join('·'), x.maid || '', x.maidDay || '', x.maidHow || '', x.text, x.trial ? '시범' : ''].concat((x.resp || []).indexOf('정비') >= 0 && x.kind !== '칭찬' ? [weakOf(x.text).join(', '), placesOf(x.text).join(', '), x.maid ? doubtOf(x, midOf(x)) : '룸메이드 못 찾음'] : ['', '', ''])));
     const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = 'VOC_' + (view.tab === 'year' ? (view.year || year0()) : (view.ym || ctx.today().slice(0, 7))) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    a.download = 'VOC_' + (view.tab === 'maid' ? '룸메이드별_' + PER.filter(t => t[0] === view.per)[0][1].replace(/ /g, '') + '_' + ctx.today() : view.tab === 'year' ? (view.year || year0()) : (view.ym || ctx.today().slice(0, 7))) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   function setRespDoc(id, r) {
     const x = (docs || []).filter(d => d.id === id)[0]; if (!x) return;
@@ -225,12 +353,14 @@ export function setupVoc(ctx) {
   }
   document.addEventListener('click', async e => {
     if (!ctx.isAdm()) return;
-    const b = e.target.closest && e.target.closest('[data-vparse],[data-vsave],[data-vforce],[data-vcancel],[data-vtab],[data-vm],[data-vy],[data-vcsv],[data-resp],[data-vdel],[data-vmaid]');
+    const b = e.target.closest && e.target.closest('[data-vparse],[data-vsave],[data-vforce],[data-vcancel],[data-vtab],[data-vm],[data-vy],[data-vcsv],[data-resp],[data-vdel],[data-vmaid],[data-vper],[data-vwho]');
     if (!b) return;
     if (b.hasAttribute('data-vparse')) { parse(); return; }
     if (b.hasAttribute('data-vsave')) { save(); return; }
     if (b.hasAttribute('data-vcancel')) { draft = null; ctx.render(); return; }
     if (b.hasAttribute('data-vtab')) { view.tab = b.getAttribute('data-vtab'); ctx.render(); return; }
+    if (b.hasAttribute('data-vper')) { view.per = b.getAttribute('data-vper'); ctx.render(); return; }
+    if (b.hasAttribute('data-vwho')) { const n = b.getAttribute('data-vwho'); view.who = view.who === n ? '' : n; ctx.render(); return; }
     if (b.hasAttribute('data-vm')) { view.ym = shiftYm(view.ym || ctx.today().slice(0, 7), Number(b.getAttribute('data-vm'))); ctx.render(); return; }
     if (b.hasAttribute('data-vy')) { view.year = String(Number(view.year || year0()) + Number(b.getAttribute('data-vy'))); ctx.render(); return; }
     if (b.hasAttribute('data-vcsv')) { csv(); return; }
