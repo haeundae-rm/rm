@@ -792,6 +792,7 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 /* 🟢 하비스 퇴실 알림 (12/17) — 하비스 퇴실 녹색 */
 .room.xwout{border-color:#4D7C0F;box-shadow:inset 5px 0 0 #4D7C0F,0 0 0 2px #4d7c0f44}
 .room .xnl{display:block;font-size:13px;font-weight:800;color:#3F6212;margin:2px 0}
+.room .xnl.cy{color:#475569}
 .xwnb{display:flex;gap:12px;align-items:center;background:#4D7C0F;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px}
 .xwnb .vi{font-size:26px;line-height:1}.xwnb .vt{flex:1;font-size:15px;line-height:1.45}.xwnb .vt b{display:block}
 .xwnb button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;background:#fff;color:#3F6212}.xwnb .ln{margin-top:6px;background:#3F6212;color:#fff;padding:6px 10px;font-size:13px}
