@@ -199,6 +199,10 @@ export function makeLeaveApi(S, uidOf) {
         if (as) { const p = await personFor(as).catch(() => null); if (!p && cleanName(d.name) !== name) throw new Error(as + ' 님은 이 휴대폰에서 볼 수 없어요. 소장님께 2인 1조 휴대폰 승인을 말씀해 주세요.'); }
         return { me: name, hasPin: false, days: 0, approved: true };
       }
+      case 'myPerson': {   // 📅 내 휴무 (12/25): 승인된 휴대폰의 본인(또는 짝) 번호 · 이름 표기
+        const p = await personFor(name); if (!p) throw new Error(as ? name + ' 님은 이 휴대폰에서 볼 수 없어요.' : '이름이 아직 연결되지 않았어요. 소장님께 말씀해 주세요.');
+        return { pid: p.pid, names: [p.name].concat(p.alias || []) };
+      }
       case 'myWork': return myWork(name, args[1]);
       case 'myLeavePreview': return preview(name, args[1]);
       case 'myLeaveApply': return apply(name, args[1]);

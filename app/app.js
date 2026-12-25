@@ -2,19 +2,20 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js';
-import { setupVoc } from './voc.js?v=2026.12.24-4';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.25-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.25-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.25-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.24-4';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.24-4';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.24-4';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.24-4';
-import { setupClock } from './clockui.js?v=2026.12.24-4';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.24-4';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.24-4';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.25-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.25-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.25-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.25-1';
+import { setupClock } from './clockui.js?v=2026.12.25-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.25-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.25-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.24-4';
+const APP_VER = '2026.12.25-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -476,11 +477,11 @@ function render() {
     if (viewMaid && maidOf(viewMaid)) renderMaid(adminView(viewMaid), true); else { viewMaid = null; renderAdmin(); }
   } else if (!me) { $('#bar').innerHTML = ''; renderPicker(); }
   else if (data.noPlan) {
-    $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + notifBtn() + sndBtn() + '</div>';
+    $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + OFF.btn() + notifBtn() + sndBtn() + '</div>';
     $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   } else {
     const m = data.maids[0] || null;
-    $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + notifBtn() + sndBtn() + '</div>';
+    $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + OFF.btn() + notifBtn() + sndBtn() + '</div>';
     if (m) renderMaid(m, false);
     else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   }
@@ -1257,6 +1258,7 @@ function errP() { return dlg.err ? '<p class="err">' + esc(dlg.err) + '</p>' : '
 function drawDlg() {
   const el = $('#sheet');
   if (dlg && dlg.kind === 'mywork') { MW.draw(); return; }
+  if (dlg && dlg.kind === 'myoff') { if (!document.querySelector('#sheet .mw')) OFF.draw(); return; }   // 📅 내 휴무도 스스로 그림
   if (dlg && dlg.kind === 'lost') { if (!document.querySelector('#sheet .lf')) LF.draw(); return; }   // 🧳 습득물 창은 스스로 그림 (적는 중에 다시 그려 지워지지 않게)
   if (!dlg || !data || dlg.kind === 'bdayfx') { el.innerHTML = ''; return; }   // 생일 화면 중엔 아래 창 비움 (dlg 가 있어 다른 공지가 겹쳐 안 뜸)
   const k = dlg.kind; let body = '', cls = 'panel';
@@ -1337,6 +1339,7 @@ function drawDlg() {
 }
 function closeDlg() {
   if (dlg && dlg.kind === 'mywork') { if (MW.back()) return; dlg = null; drawDlg(); MW.closed(); return; }
+  if (dlg && dlg.kind === 'myoff') { if (OFF.back()) return; dlg = null; drawDlg(); OFF.closed(); return; }
   if (dlg && dlg.kind === 'lost') { if (LF.back()) return; LF.closed(); dlg = null; drawDlg(); return; }
   const wasN = dlg && dlg.kind === 'notice'; if (wasN) seenPopup[dlg.n.id] = 1; dlg = null; drawDlg(); if (wasN) maybePopup(); }
 function failDlg(e) { busy = false; if (dlg) { dlg.err = e && e.message ? e.message.replace(/^Error:\s*/, '') : errText(e); drawDlg(); } }
@@ -1763,6 +1766,8 @@ const RS = setupSync({ S, esc, say, pick: PICK, report: (w, m) => report(w, m),
 const leaveCall = makeLeaveApi(S, () => user && user.uid);   // 2026-11-18 연차 Firebase 전환 · 12/3 옛 Apps Script 연결(callOld) 지움
 const LF = setupLost({ S, esc, me: () => me, uid: () => (user && user.uid) || '', today: () => today, dlg: () => dlg, setDlg: d => { dlg = d; }, closeDlg: () => { dlg = null; drawDlg(); },
   myRooms: () => { const m = data && data.maids && data.maids[0]; if (!m || isAdm) return []; return m.rooms.map((x, i) => { const r = recOf(x.own || m.name, x.room); return { room: x.room, i, at: r && (r.status === '완료' || r.status === '이상') ? Number(r.at) || 1 : 0 }; }); } });
+const OFF = setupMyOff({ S, esc, lsGet, lsSet, me: () => me, mate: () => mateOf(me), pair: () => { const mt = mateOf(me); return (teamPairs.filter(p => p.indexOf(me) >= 0)[0] || [me, mt]).slice(); }, isAdm: () => isAdm, uid: () => (user && user.uid) || '',
+  person: n => leaveCall('myPerson', [], n === me ? '' : n, me), dlg: () => dlg, setDlg: d => { dlg = d; arm(); }, redrawBar: () => update() });
 const MW = setupMyWork({ esc, lsGet, lsSet, toast, vibe, call: (fn, a, as) => leaveCall(fn, a, as, me), me: () => me, mate: () => mateOf(me), pair: () => { const mt = mateOf(me); return (teamPairs.filter(p => p.indexOf(me) >= 0)[0] || [me, mt]).slice(); }, isAdm: () => isAdm, dlg: () => dlg, setDlg: d => { dlg = d; }, closeDlg: () => closeDlg() });
 
 // =====================================================================
