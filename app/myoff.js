@@ -45,9 +45,18 @@ export function setupMyOff(ctx) {
   }
 
   // ---------- 첫 화면 단추 (점심 메뉴 옆)
+  // 새로고침해도 보던 휴무 화면으로 (이 창에서 열어 둔 채 새로고침한 것만 · 30분 안). 닫으면 기억을 지움
+  const OK = 'rm_off_open', ss = v => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(OK) || 'null'); if (v) sessionStorage.setItem(OK, JSON.stringify(v)); else sessionStorage.removeItem(OK); } catch (e) {} return null; };
+  let restored = false;
+  function restore() {
+    if (V || ctx.dlg()) return; const s = ss(); if (!s) return;
+    if (Date.now() - s.t > 30 * 60e3 || people().indexOf(s.who) < 0 || weeks().indexOf(s.mon) < 0) return ss(null);
+    V = { who: s.who, page: s.page === 'all' ? 'all' : 'my', big: !!s.big, mon: s.mon, wait: false, shown: {} };
+    ctx.setDlg({ kind: 'myoff' }); draw();
+  }
   function btn() {
     if (!ctx.me() || ctx.isAdm()) return '';
-    start();
+    start(); if (!restored) { restored = true; setTimeout(restore, 0); }
     const dot = state === 'ok' && weeks().some(m => people().some(n => isNew(m, n)));
     return '<button class="tbtn" data-off="open">📅 내 휴무' + (dot ? '<span class="dot" aria-label="새로 나온 휴무가 있어요"></span>' : '') + '</button>';
   }
@@ -62,7 +71,7 @@ export function setupMyOff(ctx) {
     pickWeek(); draw();
   }
   function back() { if (V && V.page === 'all') { V.page = 'my'; draw(); return true; } return false; }
-  function closed() { V = null; ctx.redrawBar(); }
+  function closed() { V = null; ss(null); ctx.redrawBar(); }
   // 봤다는 표시: 내 휴무가 화면에 보일 때. 열어 둔 채로 바뀐 것은 「확인했어요」를 눌러야
   function seen() {
     const x = V && rowOf(pubs[V.mon], V.who); if (!x || V.page !== 'my' || document.visibilityState !== 'visible') return;
@@ -80,7 +89,7 @@ export function setupMyOff(ctx) {
   function draw() {
     const d = ctx.dlg(), el = document.getElementById('sheet'); if (!d || d.kind !== 'myoff' || !V || !el) return;
     const old = el.querySelector('.mw'), y = old && V.last === V.page + V.big + V.mon + V.who ? old.scrollTop : 0; V.last = V.page + V.big + V.mon + V.who;
-    seen();
+    seen(); ss({ who: V.who, page: V.page, big: V.big, mon: V.mon, t: Date.now() });
     el.innerHTML = '<div class="mw' + (V.page === 'all' && !V.big ? ' off-fit' : '') + '">' + (V.page === 'all' && pubs[V.mon] ? allHtml() : myHtml()) + '</div>';
     if (y) el.querySelector('.mw').scrollTop = y;
     if (V.page === 'all') fit();
