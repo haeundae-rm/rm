@@ -1,6 +1,6 @@
 // 📅 내 휴무 · 전체 휴무 (2026-12-25, 부소장님 요청 · 소장님 확인) — 허브 룸메이드 스케줄에서 게시한 주간 휴무를 메이드 휴대폰에서 봄
 // 읽기: rmsched_pub/{월요일} = { mon, title, at, by, rows: [{ id, n 이름, o 신청순, fx 고정, st[7] }] }  (규칙 v58: 소장 · 부소장 · 승인된 휴대폰만)
-//   게시본만 있음 — 특이사항 메모 · 유닛 · 출근일수는 게시본에 아예 없음. 지켜보고 있어 스케줄이 바뀌면 열어 둔 화면도 바로 바뀜
+//   게시본만 있음 — 특이사항 메모 · 유닛은 게시본에 아예 없음. 12/26: 출근일수용 c(지난 누적) · k(요일별 출근 1 · 0) — 화면엔 본인 것만 나옴. 지켜보고 있어 스케줄이 바뀌면 열어 둔 화면도 바로 바뀜
 // 쓰기: rmsched_pub/{월요일}/seen/{uid}_{pid} = { uid, pid, h, at } — 내 휴무를 봤다는 표시 (h = 그때 본 휴무). 이미 본 것과 같으면 다시 안 씀
 // 휴대폰 승인은 「내 근무」와 같음 (leave_dev). 2인 1조는 짝 휴무도 이름 단추로 바꿔 봄 (확인 표시는 본 사람 것만)
 export function setupMyOff(ctx) {
@@ -14,7 +14,10 @@ export function setupMyOff(ctx) {
   const sig = x => x.st.join('|');
   // 12/26 부소장님: 월 만근일수 = 그 달 날수 − 토 · 일 (공휴일은 안 뺌 — 정비보고서 근태 결산과 같은 기준). 달이 걸친 주는 두 달 다 보임
   const manOf = ym => { const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() % 6) c++; return c; };
-  const manTxt = mon => [mon.slice(0, 7), addD(mon, 6).slice(0, 7)].filter((v, i, a) => a.indexOf(v) === i).map(v => '<span>' + Number(v.slice(5)) + '월 만근 <b>' + manOf(v) + '일</b></span>').join('');
+  // 오늘까지 출근일수: 이번 주 게시본의 누적 + 월요일(이번 주에 1일이 끼어 지났으면 1일)부터 오늘까지. 옛 게시본(c · k 없음)이면 안 보임 — 허브 pub.js 의 workTo 와 같게
+  const workTo = (p, x, t) => { if (!p || !x || typeof x.c !== 'number' || typeof x.k !== 'string') return null; const n = Math.min(6, Math.round((Date.parse(t) - Date.parse(p.mon)) / 864e5)); if (n < 0) return null; const same = p.mon.slice(0, 7) === t.slice(0, 7); let v = same ? x.c : 0; for (let d = 0; d <= n; d++) if (addD(p.mon, d).slice(0, 7) === t.slice(0, 7) && x.k[d] === '1') v++; return v; };
+  const manTxt = mon => { const t = today(), m0 = monOf(t), n = workTo(pubs[m0], rowOf(pubs[m0], V.who), t);
+    return [mon.slice(0, 7), addD(mon, 6).slice(0, 7)].filter((v, i, a) => a.indexOf(v) === i).map(v => '<span>' + Number(v.slice(5)) + '월 만근 <b>' + manOf(v) + '일</b></span>' + (n != null && v === t.slice(0, 7) ? '<span>오늘까지 출근 <b>' + n + '일</b></span>' : '')).join(''); };
   let key = '', subs = [], pubs = {}, who = {}, state = 'none', msg = '', V = null, tries = 0, busyKey = '';
   const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const people = () => { const m = ctx.me(), t = ctx.mate(); return !m ? [] : t ? ctx.pair() : [m]; };
