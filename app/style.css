@@ -959,3 +959,4 @@ body.adm .top .wx,body.adm .top .wx small{color:#fff}
 .off-all tr td.o1{background:#FFE866}.off-all tr td.o2{background:#A9DC8E}.off-all tr td.o3{background:#8FD3F4}.off-all tr td.o4{background:#D0D0D0}.off-all tr td.s1{background:#FFD8B8}.off-all tr td.s2{background:#C6E7B4}.off-all tr td.s3{background:#CFE0F5}.off-all tr td.s4{background:#C9ECEF}
 .off-all .me td{border-top:2px solid #1F5FD0;border-bottom:2px solid #1F5FD0}.off-all .me td.nm{background:#1F5FD0;color:#fff}
 .off-all.bg .off-ti{height:auto;flex-wrap:wrap;padding:10px 6px 8px}.off-all.bg .off-ti b{font-size:18px}.off-all.bg .off-ti span{font-size:13px}.off-all.bg th{height:42px;font-size:13px}
+.off-d.p{background:#DBEAFE;color:#1E40AF}.off-d.p em{background:#1F5FD0;color:#fff;border-radius:99px;padding:2px 14px;font-weight:800}.off-all tr td.s5{background:#1F5FD0;color:#fff}   /* 12/26 추가 출근 */
