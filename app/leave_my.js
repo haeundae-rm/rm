@@ -8,14 +8,18 @@ export function makeLeaveApi(S, uidOf) {
   const R2 = n => L.r1(n);
   const lsG = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const lsS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const NET = '인터넷 연결이 약해서 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
   let devDoc = null, devAt = 0, metaDoc = null, metaAt = 0;
   const cleanName = s => String(s == null ? '' : s).replace(/\s+/g, '').trim();
 
   async function dev(force) {
     if (!force && devDoc && Date.now() - devAt < 60e3) return devDoc;
-    const d = await S.get('leave_dev/' + uidOf(), true).catch(() => null);
+    // 12/26: 신호가 약해 못 읽은 것을 '승인 전'이라고 하지 않음 (승인된 분이 승인 안 된 줄 앎)
+    let d;
+    try { d = await S.get('leave_dev/' + uidOf(), true); }
+    catch (e) { console.warn('승인 확인 실패', e); if (devDoc && (devDoc.pids || []).length) return devDoc; throw new Error(NET); }
     devDoc = d; devAt = Date.now();
-    if (!d || !(d.pids || []).length) throw new Error('이 휴대폰은 아직 소장님 승인 전이에요. 소장님께 "내 근무 휴대폰 승인해 주세요"라고 말씀해 주세요.');
+    if (!d || !(d.pids || []).length) throw new Error('이 휴대폰은 아직 소장님 승인 전이에요. 소장님께 "내 근무 휴대폰 승인해 주세요"라고 말씀해 주세요. (이 휴대폰: ' + String(uidOf() || '').slice(0, 5) + ')');   // 휴대폰 표시 = 허브 연차 관리 → 휴대폰 승인 줄의 「휴대폰 ○○○○○」 (같은 이름이 두 대일 때 구별)
     return d;
   }
   async function meta() {
@@ -28,8 +32,10 @@ export function makeLeaveApi(S, uidOf) {
   async function personFor(name) {
     const d = await dev();
     if (Date.now() - pc.at > 60e3 || pc.key !== d.pids.join(',')) {
-      const got = await Promise.all(d.pids.map(pid => S.get('leave_people/' + pid).catch(() => null)));
-      pc = { at: Date.now(), key: d.pids.join(','), list: got.map((p, i) => (p ? Object.assign({ pid: d.pids[i] }, p) : null)).filter(Boolean) };
+      let bad = false;
+      const got = await Promise.all(d.pids.map(pid => S.get('leave_people/' + pid).catch(e => { console.warn('명단 읽기 실패', e); if ((e && e.code) !== 'permission-denied') bad = true; return null; })));
+      if (bad && !got[0]) throw new Error(NET);   // 본인 것을 못 읽음 → '연결되지 않았어요' 대신 연결 문제로 안내
+      pc = { at: bad ? 0 : Date.now(), key: d.pids.join(','), list: got.map((p, i) => (p ? Object.assign({ pid: d.pids[i] }, p) : null)).filter(Boolean) };
     }
     const out = pc.list;
     const n = cleanName(name);
