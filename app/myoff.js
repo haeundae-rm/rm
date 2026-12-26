@@ -17,7 +17,10 @@ export function setupMyOff(ctx) {
   const people = () => { const m = ctx.me(), t = ctx.mate(); return !m ? [] : t ? ctx.pair() : [m]; };
   const rowOf = (p, n) => { const W = who[n]; if (!p || !W) return null; return p.rows.find(x => W.names.indexOf(clean(x.n)) >= 0) || null; };
   const seenKey = (mon, n) => 'rm_off_' + mon + '_' + (who[n] ? who[n].pid : n);
-  const isNew = (mon, n) => { const x = rowOf(pubs[mon], n); return !!x && lsGet(seenKey(mon, n)) !== sig(x); };
+  // 12/26: 오늘부터 남은 날만 견줌 (지난 날이 나중에 바뀐 것으로 새 소식 점이 다시 안 켜지게) · '추가출근' = 쉬는 날인데 나오게 된 날
+  const PLUS = '추가출근';
+  const same = (mon, h, x) => { const a = String(h || '').split('|'); return a.length === 7 && x.st.every((s, i) => addD(mon, i) < today() || a[i] === s); };
+  const isNew = (mon, n) => { const x = rowOf(pubs[mon], n); return !!x && !same(mon, lsGet(seenKey(mon, n)), x); };
   const weeks = () => { const m = monOf(today()); return [m, addD(m, 7)]; };
 
   // ---------- 지켜보기 — 이름이 등록된 휴대폰에서 한 번 (주가 바뀌거나 짝이 바뀌면 다시)
@@ -77,7 +80,7 @@ export function setupMyOff(ctx) {
     const x = V && rowOf(pubs[V.mon], V.who); if (!x || V.page !== 'my' || document.visibilityState !== 'visible') return;
     const id = V.mon + '|' + V.who, h = sig(x);
     if (V.shown[id] === undefined) V.shown[id] = h;
-    if (V.shown[id] !== h || !isNew(V.mon, V.who)) return;
+    if (!same(V.mon, V.shown[id], x) || !isNew(V.mon, V.who)) return;
     const mon = V.mon, n = V.who, W = who[n], uid = ctx.uid(), bk = id + h; if (!uid || busyKey === bk) return; busyKey = bk;
     lsSet(seenKey(mon, n), h);   // 이 휴대폰의 새 소식 점은 바로 끔
     Promise.resolve(S.set('rmsched_pub/' + mon + '/seen/' + uid + '_' + W.pid, { uid, pid: W.pid, h, at: S.SERVER_TIME }))
@@ -104,21 +107,21 @@ export function setupMyOff(ctx) {
     h += '<div class="off-wk">' + w.map((m, i) => '<button data-off="wk" data-v="' + m + '" aria-pressed="' + (m === V.mon) + '">' + (i ? '다음 주' : '이번 주') + '<small>' + md(m) + ' ~ ' + md(addD(m, 6)) + '</small>' + (m !== V.mon && isNew(m, V.who) ? '<span class="dot"></span>' : '') + '</button>').join('') + '</div>';
     if (!p) return h + none(lab + ' 휴무는<br>아직 나오지 않았어요', '나오면 여기에 바로 보여요.') + '</div>';
     if (!x) return h + none(who[V.who] ? '이 주 명단에 이름이 없어요' : '이 휴대폰에서는 볼 수 없어요', '객실팀 사무실에 말씀해 주세요.') + '<button class="mw-back" data-off="all">전체 휴무 보기</button></div>';
-    const ch = V.shown[V.mon + '|' + V.who] !== undefined && V.shown[V.mon + '|' + V.who] !== sig(x), off = x.st.map((s, i) => (OFFS.indexOf(s) >= 0 ? DAYS[i] : '')).filter(Boolean);
+    const ch = V.shown[V.mon + '|' + V.who] !== undefined && !same(V.mon, V.shown[V.mon + '|' + V.who], x), off = x.st.map((s, i) => (OFFS.indexOf(s) >= 0 ? DAYS[i] : '')).filter(Boolean);
     if (ch) h += '<div class="off-chg"><b>방금 휴무가 바뀌었어요</b><button data-off="ok">확인했어요</button></div>';
     return h + '<div class="mw-card"><div class="off-t"><span>' + lab + ' 내 휴무</span><button data-off="all">전체 휴무 보기</button></div><div class="mw-big">' +
       (off.length === 7 ? '일주일 모두 휴무' : !off.length ? '휴무 없음' : off.length > 3 ? off.join(' · ') : off.map(d => d + '요일').join(' · ')) + '</div>' +
-      x.st.map((s, i) => { const o = OFFS.indexOf(s) >= 0, ds = addD(V.mon, i); return '<div class="off-d' + (o ? ' o' : '') + (ds === today() ? ' t' : '') + '"><span>' + DAYS[i] + '요일 ' + md(ds) + (ds === today() ? '<i>오늘</i>' : '') + '</span><em>' + (o ? '휴무' : s === '교육' ? '교육' : '출근') + '</em></div>'; }).join('') +
+      x.st.map((s, i) => { const o = OFFS.indexOf(s) >= 0, ds = addD(V.mon, i); return '<div class="off-d' + (o ? ' o' : s === PLUS ? ' p' : '') + (ds === today() ? ' t' : '') + '"><span>' + DAYS[i] + '요일 ' + md(ds) + (ds === today() ? '<i>오늘</i>' : '') + '</span><em>' + (o ? '휴무' : s === '교육' ? '교육' : s === PLUS ? '추가 출근' : '출근') + '</em></div>'; }).join('') +
       '<p class="mw-note">' + hm(p.at) + ' 기준 · 바뀌면 여기에 바로 보여요</p></div></div>';
   }
   // 전체 휴무 = 카톡으로 보내던 공지 표와 같은 내용 · 색. 처음엔 모두 한 화면에, '크게' = 넘겨 보기
   function allHtml() {
     const p = pubs[V.mon], names = [].concat(...people().map(n => (who[n] ? who[n].names : [])));
-    const oc = o => (o == null ? 'nd' : o < 10 ? 'o1' : o < 20 ? 'o2' : o < 30 ? 'o3' : 'o4'), sc = { '신청': 's1', '사유': 's2', '휴': 's3', '교육': 's4' };
+    const oc = o => (o == null ? 'nd' : o < 10 ? 'o1' : o < 20 ? 'o2' : o < 30 ? 'o3' : 'o4'), sc = { '신청': 's1', '사유': 's2', '휴': 's3', '교육': 's4', '추가출근': 's5' };
     return '<div class="mw-top off-top"><b>전체 휴무</b><button data-off="big">' + (V.big ? '한눈에' : '크게') + '</button><button data-off="my">← 내 휴무</button></div>' +
       '<div class="off-all' + (V.big ? ' bg' : '') + '"><div class="off-ti"><b>' + esc(p.title || '') + ' 룸메이드 휴무</b><span>' + md(p.mon) + ' ~ ' + md(addD(p.mon, 6)) + ' · 빈칸 = 출근</span></div>' +
       '<table><colgroup><col style="width:11.5%"><col style="width:15%">' + '<col>'.repeat(7) + '</colgroup><thead><tr><th>신청순</th><th>직원성명</th>' + DAYS.map((d, i) => '<th>' + d + '<br>' + md(addD(p.mon, i)) + '</th>').join('') + '</tr></thead><tbody>' +
-      p.rows.map(x => '<tr class="' + (x.fx ? 'fx' : '') + (names.indexOf(clean(x.n)) >= 0 ? ' me' : '') + '"><td class="' + oc(x.o) + '">' + (x.o == null ? '미신청' : esc(x.o)) + '</td><td class="nm">' + esc(x.n) + '</td>' + x.st.map(s => '<td class="' + (sc[s] || '') + '">' + esc(s) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      p.rows.map(x => '<tr class="' + (x.fx ? 'fx' : '') + (names.indexOf(clean(x.n)) >= 0 ? ' me' : '') + '"><td class="' + oc(x.o) + '">' + (x.o == null ? '미신청' : esc(x.o)) + '</td><td class="nm">' + esc(x.n) + '</td>' + x.st.map(s => '<td class="' + (sc[s] || '') + '">' + esc(s === PLUS ? '추가' : s) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
   }
   function fit() {
     const box = document.querySelector('#sheet .mw'), a = box && box.querySelector('.off-all'), tb = a && a.querySelector('tbody'); if (!tb) return;
