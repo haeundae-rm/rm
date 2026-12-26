@@ -12,6 +12,9 @@ export function setupMyOff(ctx) {
   const md = s => Number(s.slice(5, 7)) + '/' + Number(s.slice(8));
   const hm = t => { const d = new Date(Number(t) + 9 * 36e5).toISOString(); return md(d.slice(0, 10)) + ' ' + d.slice(11, 16); };
   const sig = x => x.st.join('|');
+  // 12/26 부소장님: 월 만근일수 = 그 달 날수 − 토 · 일 (공휴일은 안 뺌 — 정비보고서 근태 결산과 같은 기준). 달이 걸친 주는 두 달 다 보임
+  const manOf = ym => { const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() % 6) c++; return c; };
+  const manTxt = mon => [mon.slice(0, 7), addD(mon, 6).slice(0, 7)].filter((v, i, a) => a.indexOf(v) === i).map(v => '<span>' + Number(v.slice(5)) + '월 만근 <b>' + manOf(v) + '일</b></span>').join('');
   let key = '', subs = [], pubs = {}, who = {}, state = 'none', msg = '', V = null, tries = 0, busyKey = '';
   const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const people = () => { const m = ctx.me(), t = ctx.mate(); return !m ? [] : t ? ctx.pair() : [m]; };
@@ -110,7 +113,7 @@ export function setupMyOff(ctx) {
     const ch = V.shown[V.mon + '|' + V.who] !== undefined && !same(V.mon, V.shown[V.mon + '|' + V.who], x), off = x.st.map((s, i) => (OFFS.indexOf(s) >= 0 ? DAYS[i] : '')).filter(Boolean);
     if (ch) h += '<div class="off-chg"><b>방금 휴무가 바뀌었어요</b><button data-off="ok">확인했어요</button></div>';
     return h + '<div class="mw-card"><div class="off-t"><span>' + lab + ' 내 휴무</span><button data-off="all">전체 휴무 보기</button></div><div class="mw-big">' +
-      (off.length === 7 ? '일주일 모두 휴무' : !off.length ? '휴무 없음' : off.length > 3 ? off.join(' · ') : off.map(d => d + '요일').join(' · ')) + '</div>' +
+      (off.length === 7 ? '일주일 모두 휴무' : !off.length ? '휴무 없음' : off.length > 3 ? off.join(' · ') : off.map(d => d + '요일').join(' · ')) + '</div><div class="off-man">' + manTxt(V.mon) + '</div>' +
       x.st.map((s, i) => { const o = OFFS.indexOf(s) >= 0, ds = addD(V.mon, i); return '<div class="off-d' + (o ? ' o' : s === PLUS ? ' p' : '') + (ds === today() ? ' t' : '') + '"><span>' + DAYS[i] + '요일 ' + md(ds) + (ds === today() ? '<i>오늘</i>' : '') + '</span><em>' + (o ? '휴무' : s === '교육' ? '교육' : s === PLUS ? '추가 출근' : '출근') + '</em></div>'; }).join('') +
       '<p class="mw-note">' + hm(p.at) + ' 기준 · 바뀌면 여기에 바로 보여요</p></div></div>';
   }
