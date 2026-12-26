@@ -25,7 +25,9 @@ export function setupMyOff(ctx) {
   const seenKey = (mon, n) => 'rm_off_' + mon + '_' + (who[n] ? who[n].pid : n);
   // 12/26: 오늘부터 남은 날만 견줌 (지난 날이 나중에 바뀐 것으로 새 소식 점이 다시 안 켜지게) · '추가출근' = 쉬는 날인데 나오게 된 날
   const PLUS = '추가출근';
-  const same = (mon, h, x) => { const a = String(h || '').split('|'); return a.length === 7 && x.st.every((s, i) => addD(mon, i) < today() || a[i] === s); };
+  //   '휴' → '신청'처럼 쉬는 날이 그대로면 같은 것으로 봄 (신청 · 사유 · 휴 = 같은 휴무) — 허브 pub.js 의 sameLeft 와 같게
+  const kind = s => (OFFS.indexOf(s) >= 0 ? '휴' : s || '');
+  const same = (mon, h, x) => { const a = String(h || '').split('|'); return a.length === 7 && x.st.every((s, i) => addD(mon, i) < today() || kind(a[i]) === kind(s)); };
   const isNew = (mon, n) => { const x = rowOf(pubs[mon], n); return !!x && !same(mon, lsGet(seenKey(mon, n)), x); };
   const weeks = () => { const m = monOf(today()); return [m, addD(m, 7)]; };
 
