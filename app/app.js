@@ -2,20 +2,20 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.26-2';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.26-2';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.26-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.26-3';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.26-3';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.26-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.26-2';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.26-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.26-2';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.26-2';
-import { setupClock } from './clockui.js?v=2026.12.26-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.26-2';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.26-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.26-3';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.26-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.26-3';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.26-3';
+import { setupClock } from './clockui.js?v=2026.12.26-3';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.26-3';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.26-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.26-2';
+const APP_VER = '2026.12.26-3';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1146,26 +1146,10 @@ let instClosed = false;
 function instHtml() {
   const t = Number(lsGet('rm_inst_hide') || 0);
   if (isAdm || !OS || standalone() || (t && Date.now() < t) || instClosed) return '';
-  return '<div class="inst"><span style="flex:1"><b>앱으로 설치하면 더 편해요</b>' + (KAKAO ? '지금은 카톡 안에서 열려 있어요.' : '홈 화면 아이콘으로 열면 더 빠르고 편해요.') + '</span><button class="go" data-inst="1">방법 보기</button><button class="x" data-inst-x="1" aria-label="안내 닫기">×</button></div>';
+  return '<div class="inst"><span style="flex:1"><b>앱으로 설치하면 더 편해요</b>' + (KAKAO ? '지금은 카톡 안에서 열려 있어요.' : '홈 화면 아이콘으로 열면 더 빠르고 편해요.') + '</span><button class="go" data-inst="1">설치하기</button><button class="x" data-inst-x="1" aria-label="안내 닫기">×</button></div>';
 }
-function instPoster(os) { const img = os === 'ios' ? '앱설치_가이드_아이폰.jpg' : '앱설치_가이드_안드로이드.jpg'; return notices.filter(x => x.imgName === img && x.img)[0] || null; }
-function instGuideHtml() {
-  const ios = dlg.os === 'ios', steps = [];
-  if (KAKAO) steps.push(ios ? '카톡 화면 오른쪽 아래 <b>공유(□↑)</b> 또는 <b>⋯</b> → <b class="em">Safari로 열기</b>' : '카톡 화면 오른쪽 아래 <b>⋮ (점 3개)</b> → <b class="em">다른 브라우저로 열기</b>');
-  if (ios) {
-    steps.push('사파리 아래쪽 <b>공유 버튼 (□↑)</b> 누르기<br><small>iOS 26: 주소창 옆 <b>⋯</b> → <b>공유</b> → 목록 맨 아래 <b>더 보기</b></small>');
-    steps.push('목록을 아래로 내려 <b class="em">홈 화면에 추가</b> → 오른쪽 위 <b class="em">추가</b><br><small>목록에 없으면 맨 아래 <b>작업 편집</b>에서 \'홈 화면에 추가\'를 켜 주세요.</small>');
-  } else {
-    steps.push('인터넷 앱 메뉴(<b>≡</b> 또는 <b>⋮</b>)에서 <b class="em">앱 설치</b> 누르기<br><small>\'바로가기\' 말고 \'앱 설치\'예요. \'홈 화면에 추가\'만 보이면 누른 뒤 \'앱 설치\'를 고르세요.</small>');
-    steps.push('경고창이 뜨면 <b class="em">무시하고 설치</b><br><small>회사에서 만든 앱이라 뜨는 안내예요. 안심하고 누르세요.</small>');
-  }
-  steps.push('홈 화면에 생긴 아이콘으로 열기<br><small>처음 한 번만 내 이름을 고르면 다음부터는 바로 열려요.</small>');
-  const pn = instPoster(dlg.os);
-  return '<h3>앱으로 설치하기</h3><div class="seg2" role="group" aria-label="휴대폰 종류"><button data-inst-os="android" aria-pressed="' + !ios + '">갤럭시·안드로이드</button><button data-inst-os="ios" aria-pressed="' + ios + '">아이폰</button></div>' +
-    '<p>설치하면 홈 화면 아이콘 한 번으로 바로 열리고, 화면도 더 넓고 빨라요.</p><ol class="isteps">' + steps.map(t => '<li><span style="flex:1;min-width:0">' + t + '</span></li>').join('') + '</ol>' +
-    (ios ? '<p style="font-size:13px">그래도 안 되면: 아이폰 <b>크롬</b> 앱에서 열고 공유 → 홈 화면에 추가, 또는 <b>단축어</b> 앱 → \'URL 열기\'로 홈 화면 아이콘을 만들 수 있어요.</p>' : '') +
-    (pn ? '<button class="sub" data-inst-poster="1">그림으로 자세히 보기</button>' : '') + '<div class="acts"><button data-x="1">닫기</button></div>';
-}
+// 12/26: 앱 안 순서 안내(「무시하고 설치」 포함) 대신 설치 페이지 rm/install/ 로 — 갤럭시는 크롬으로 넘겨 경고 없이, 아이폰은 그림 순서
+const INSTALL_URL = new URL('../install/', import.meta.url).href;
 
 // =====================================================================
 // 효과음: 도장 쿵 · 절반 띵 · 정비 끝 빠밤! (기본 켜짐, 🔊 버튼)
@@ -1289,7 +1273,7 @@ function drawDlg() {
         // ✍️ 12/13 허브 「서명 받기」 알림 (공지 'hub-sign-…', sign = 요청 id): 확인 대신 서명 화면으로 — 서명하면 그 화면이 이 휴대폰 확인 표시를 남김 → 다시 안 뜸
         : n.sign ? '<div class="ackbar"><a class="big" href="/hub/sign/go.html?id=' + encodeURIComponent(n.sign) + '&n=' + encodeURIComponent(me || '') + '&from=rm" style="background:var(--navy);display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff">✍️ 서명하러 가기</a><div class="acts"><button data-x="1">나중에</button></div></div>'
         : '<div class="ackbar"><button class="big" data-act="ack" style="background:var(--navy)">확인했어요</button>' + (dlg.must ? '' : '<div class="acts"><button data-x="1">나중에</button></div>') + '</div>');
-  } else if (k === 'instguide') body = instGuideHtml();
+  }
   else if (k === 'notifguide') body = notifGuideHtml();
   else if (k === 'lunch') body = lunchDlg();
   else if (k === 'floors') { body = FL.sheet(floorsDoc, me, esc); cls = 'panel flpanel'; }
@@ -1403,7 +1387,7 @@ document.addEventListener('click', e => {
   const rs = at('[data-restore]');
   if (rs && !busy) { const who = ownerOf(rs.getAttribute('data-restore')); if (!who) return; change('추가', who, rs.getAttribute('data-restore'), null, isAdm); say(rs.getAttribute('data-restore') + '호를 다시 넣었어요.'); return; }
   if (at('[data-inst-x]')) { instClosed = true; lsSet('rm_inst_hide', String(Date.now() + 7 * 864e5)); render(); return; }
-  if (at('[data-inst]')) { dlg = { kind: 'instguide', os: OS === 'ios' ? 'ios' : 'android' }; drawDlg(); return; }
+  if (at('[data-inst]')) { location.href = INSTALL_URL; return; }
   if (at('[data-vent]')) { ventHidden[ventKey()] = 1; lsSet(ventKey(), '1'); render(); return; }
   if (at('[data-priook]')) { prioMine(shownM).forEach(y => lsSet(prioKey(y[0], y[1]) + '_ok', '1')); render(); return; }
   if (at('[data-lateok]')) { lateMine(shownM).filter(y => y[1].out).forEach(y => lsSet(lateKey(y[0], y[1]) + '_ok', '1')); render(); return; }
@@ -1440,8 +1424,6 @@ function onSheet(t, at) {
   if (busy) return;
   if (t.getAttribute('data-x') === '1') { if (t.classList.contains('scrim') && !downOnScrim) return; closeDlg(); return; }
   if (!isAdm && me && CK.click(at, clkLast)) return;   // 🕘 출퇴근 창
-  const os = at('[data-inst-os]'); if (os && dlg && dlg.kind === 'instguide') { dlg.os = os.getAttribute('data-inst-os'); drawDlg(); return; }
-  if (at('[data-inst-poster]')) { const pn = instPoster(dlg.os); if (pn) openNotice(pn, false); return; }
   const wh = at('[data-who]'); if (wh && dlg && dlg.kind === 'login') { const pw = $('#apw'); dlg.pw = pw ? pw.value : ''; dlg.who = Number(wh.getAttribute('data-who')); drawDlg(); return; }
   const ud = at('[data-update]'); if (ud && dlg && dlg.kind === 'upload') { dlg.date = ud.getAttribute('data-update'); if (dlg.buf) upBuild(); else drawDlg(); return; }
   const op = at('[data-open]'); if (op) { const list = isAdm ? (data.notices || []) : myNotices(me); openNotice(list[Number(op.getAttribute('data-open'))], false); return; }
