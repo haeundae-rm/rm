@@ -51,7 +51,7 @@ export function parseVoc(text, today) {
     const t = it.text, rm = /(\d{3,4})\s*호/.exec(t);
     const dm = /(\d{1,2})\s*\/\s*(\d{1,2})\s*[~\-]\s*(?:(\d{1,2})\s*\/\s*)?(\d{1,2})/.exec(t);
     let ci = '', co = '';
-    if (dm) { const m1 = Number(dm[1]), d1 = Number(dm[2]), m2 = dm[3] ? Number(dm[3]) : m1, d2 = Number(dm[4]); ci = ymd(date, m1, d1); co = ymd(date, d2 < d1 && !dm[3] ? m1 + 1 : m2, d2); }
+    if (dm) { const m1 = Number(dm[1]), d1 = Number(dm[2]), m2 = dm[3] ? Number(dm[3]) : m1, d2 = Number(dm[4]); ci = ymd(date, m1, d1); co = ymd(date, d2 < d1 && !dm[3] ? m1 % 12 + 1 : m2, d2); }   // 12/27: 12/31~1 이 13월이 되던 것
     const body = t.replace(/\s*\(\s*\d{3,4}\s*호[^)]*\)\s*$/, '').trim();
     return { date, kind: it.kind, cat: it.cat, text: body, raw: t, room: rm ? rm[1] : '', ci, co, resp: respOf(body, it.cat, it.kind), types: typesOf(body) };
   });
