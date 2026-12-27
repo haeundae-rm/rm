@@ -996,13 +996,13 @@ body.adm .top .wx,body.adm .top .wx small{color:#fff}
   main:has(>.adt){flex:1;min-height:0;width:100%;box-sizing:border-box}
   main:has(>.adt)>*{flex:none}
   main:has(>.adt)>.adt{flex:1;min-height:0}
-  .adt .mgrid{min-height:0;overflow:auto;margin:-6px;padding:6px;grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
+  .adt .mgrid{min-height:0;overflow:auto;scrollbar-width:thin;margin:-6px;padding:6px;grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
   .adt .mg{max-height:96px}
   .adt-side{overflow:auto;margin:-6px;padding:6px}
   .adt-side .card{display:flex;flex-direction:column;flex:0 1 auto;min-height:132px}
   .adt-side .card:not(:first-child):not(:last-child){flex-shrink:.2}   /* 단체는 되도록 다 보이게 */
   .adt-side .card:last-child{min-height:178px}
   .adt-side .card>*{flex:none}
-  .adt-side .card>.list{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+  .adt-side .card>.list{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;padding-right:8px;margin-right:-8px}
 }
 .list .r span.tag{color:#fff}   /* 단체 이름이 빨간 바탕에 회색 글자로 묻히던 것 */
