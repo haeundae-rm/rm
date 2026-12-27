@@ -20,3 +20,9 @@ const a = parseVoc(nu, '2026-11-26'), b = parseVoc(old, '2026-11-26');
 console.log('새 모양', a.length, a.map(x => [x.kind, x.room, x.ci, x.co, x.text.slice(0, 15), x.resp.join('/')].join(' ')));
 console.log('옛 모양', b.length, b.map(x => [x.kind, x.cat, x.room, x.text.slice(0, 10)].join(' ')));
 console.log(a.length === 3 && a[0].room === '3010' && a[0].ci === '2026-11-24' && a[1].room === '3009' && a[2].kind === '칭찬' && b.length === 3 && b[0].cat === '객실 청결' ? '✅ 통과' : '❌');
+// 12/27: 해를 넘긴 투숙 '12/31~1' → 다음 해 1/1 (13월이 되던 것)
+const y = d => parseVoc(`1/2 고객만족도 특이건 공유\n[개선 건]\n✔️수건이 부족했어요(1203호, ${d})`, '2027-01-02')[0];
+const y1 = y('12/31~1'), y2 = y('12/31~1/2'), y3 = y('1/1~2');
+console.log('해 넘김', [y1, y2, y3].map(x => x.date + ' ' + x.ci + '~' + x.co).join(' · '));
+const okY = y1.ci === '2026-12-31' && y1.co === '2027-01-01' && y2.ci === '2026-12-31' && y2.co === '2027-01-02' && y3.ci === '2027-01-01' && y3.co === '2027-01-02' && y1.date === '2027-01-02';
+console.log(okY ? '✅ 통과' : '❌'); if (!okY) process.exitCode = 1;
