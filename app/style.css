@@ -961,3 +961,48 @@ body.adm .top .wx,body.adm .top .wx small{color:#fff}
 .off-all .me td{border-top:2px solid #1F5FD0;border-bottom:2px solid #1F5FD0}.off-all .me td.nm{background:#1F5FD0;color:#fff}
 .off-all.bg .off-ti{height:auto;flex-wrap:wrap;padding:10px 6px 8px}.off-all.bg .off-ti b{font-size:18px}.off-all.bg .off-ti span{font-size:13px}.off-all.bg th{height:42px;font-size:13px}
 .off-d.p{background:#DBEAFE;color:#1E40AF}.off-d.p em{background:#1F5FD0;color:#fff;border-radius:99px;padding:2px 14px;font-weight:800}.off-all tr td.s5{background:#1F5FD0;color:#fff}   /* 12/26 추가 출근 */
+
+/* ---------- 메이드별 현황: 노트북·PC 배치 (2026-12-27) — 왼쪽 메이드 카드, 오른쪽 시간·단체·메모. 1000px 보다 좁으면(휴대폰·태블릿) 예전 한 줄 그대로 */
+.adt,.adt-side{display:contents}
+.mg .mm i{font-style:normal}
+@media (min-width:1000px){
+  main:has(>.adt){max-width:none;padding:12px 16px;gap:10px}
+  .adt{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:auto auto minmax(0,1fr);gap:10px 14px}
+  .adt .kpis{grid-column:1/-1;gap:12px}
+  .adt .kpi{display:flex;align-items:baseline;gap:10px;padding:9px 18px}
+  .adt .kpi span{font-size:14px}
+  .adt .mghead{grid-column:1;grid-row:2}
+  .adt .mgrid{grid-column:1;grid-row:3;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(min-content,84px);align-content:start}
+  .adt .mg{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:5px 8px;padding:7px 12px}
+  .adt .mg b{grid-column:1;grid-row:1;line-height:1.3}
+  .adt .mg small{display:contents}
+  .adt .mg small span{grid-column:2;grid-row:1;font:700 14px var(--f-num);color:var(--muted);text-align:right}
+  .adt .mg small .mm{grid-row:2;height:8px;font:700 13px/8px var(--f-body);color:var(--warn-red)}
+  .adt .mg .mm i{display:none}
+  .adt .mg .bar{grid-column:1/-1;grid-row:2;margin:0}
+  .adt .mg.memo .bar{grid-column:1}
+  .adt-side{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .adt-side .card{padding:12px 14px}
+  .adt-side .rec,.adt-side small{word-break:keep-all}
+  main:has(>.adt)>.rec:last-child{display:none}
+}
+@media (min-width:1200px){.adt{grid-template-columns:minmax(0,1fr) 310px}.adt .mgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:1700px){.adt{grid-template-columns:minmax(0,1fr) 360px}.adt .mgrid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* 높이도 넉넉하면 한 화면에 딱 맞춤 (넘치는 칸만 그 안에서 스크롤) */
+@media (min-width:1000px) and (min-height:460px){
+  html.inhub{--adt-min:0px}   /* 따로 연 앱은 머리·탭 줄이 있어 760px 아래면 페이지가 조금 내려감 */
+  body:has(#main>.adt){height:100vh;min-height:var(--adt-min,760px);display:flex;flex-direction:column}
+  body:has(#main>.adt)>header{flex:none}
+  main:has(>.adt){flex:1;min-height:0;width:100%;box-sizing:border-box}
+  main:has(>.adt)>*{flex:none}
+  main:has(>.adt)>.adt{flex:1;min-height:0}
+  .adt .mgrid{min-height:0;overflow:auto;margin:-6px;padding:6px;grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
+  .adt .mg{max-height:96px}
+  .adt-side{overflow:auto;margin:-6px;padding:6px}
+  .adt-side .card{display:flex;flex-direction:column;flex:0 1 auto;min-height:132px}
+  .adt-side .card:not(:first-child):not(:last-child){flex-shrink:.2}   /* 단체는 되도록 다 보이게 */
+  .adt-side .card:last-child{min-height:178px}
+  .adt-side .card>*{flex:none}
+  .adt-side .card>.list{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+}
+.list .r span.tag{color:#fff}   /* 단체 이름이 빨간 바탕에 회색 글자로 묻히던 것 */

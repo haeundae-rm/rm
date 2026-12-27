@@ -2,20 +2,20 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.26-6';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.26-6';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.26-6';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.27-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.27-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.27-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
 import { setupDreq } from './dreq.js';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.26-6';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.26-6';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.26-6';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.26-6';
-import { setupClock } from './clockui.js?v=2026.12.26-6';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.26-6';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.26-6';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupLost } from './lost.js?v=2026.12.27-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.27-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.27-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.27-1';
+import { setupClock } from './clockui.js?v=2026.12.27-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.27-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.27-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.26-6';
+const APP_VER = '2026.12.27-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -938,12 +938,12 @@ function renderAdmin() {
     '<button class="ghost" data-admin-off="1">관리자 모드 끄기</button></div>' + admAlerts() +
     '<nav class="atabs">' + admTabs().map(t => '<button data-atab="' + t[0] + '" aria-pressed="' + (admTab === t[0]) + '">' + t[1] + (badge[t[0]] ? '<i>' + badge[t[0]] + '</i>' : '') + '</button>').join('') + '</nav>';
   if (admTab === 'today') {
-    html += '<div class="kpis"><div class="kpi"><b>' + done + '<small style="font-size:14px">/' + all + '</small></b><span>완료 객실</span></div><div class="kpi"><b>' + dueRows.length + '</b><span>시간 정해진 미완료</span></div><div class="kpi"><b>' + issues.length + '</b><span>메모 남긴 객실</span></div></div>';
+    html += '<div class="adt"><div class="kpis"><div class="kpi"><b>' + done + '<small style="font-size:14px">/' + all + '</small></b><span>완료 객실</span></div><div class="kpi"><b>' + dueRows.length + '</b><span>시간 정해진 미완료</span></div><div class="kpi"><b>' + issues.length + '</b><span>메모 남긴 객실</span></div></div>';
     html += '<div class="mghead"><p class="sec" style="margin:0">메이드별 진행 (' + data.maids.length + '명)</p><div class="mgsort">' + [['order', '배정순'], ['low', '진행 낮은 순'], ['floor', '층별']].map(o => '<button data-mgsort="' + o[0] + '" aria-pressed="' + (mgSort === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>';
   html += '<div class="mgrid">' + sortedMaids().map(m => {
     const d = doneCount(m), t = totalUnits(m), ic = m.rooms.filter(x => { const r = recOf(m.name, x.room); return r && r.memo; }).length;
-    return '<button class="mg' + (d === t ? ' full' : '') + '" data-view="' + esc(m.name) + '"><b>' + esc(m.name) + (mateOf(m.name) ? ' <span class="teamb" title="2인 1조 · ' + esc(mateOf(m.name)) + '">조</span>' : '') + '</b><div class="bar"><i style="width:' + (t ? d / t * 100 : 0) + '%"></i></div><small>' + d + '/' + t + (ic ? ' · 메모 ' + ic : '') + '</small></button>';
-  }).join('') + '</div>';
+    return '<button class="mg' + (d === t ? ' full' : '') + (ic ? ' memo' : '') + '" data-view="' + esc(m.name) + '"><b>' + esc(m.name) + (mateOf(m.name) ? ' <span class="teamb" title="2인 1조 · ' + esc(mateOf(m.name)) + '">조</span>' : '') + '</b><div class="bar"><i style="width:' + (t ? d / t * 100 : 0) + '%"></i></div><small><span>' + d + '/' + t + '</span>' + (ic ? '<span class="mm"><i> · </i>메모 ' + ic + '</span>' : '') + '</small></button>';
+  }).join('') + '</div><div class="adt-side">';   // 12/27: 넓은 화면(노트북)은 왼쪽 메이드 카드 + 오른쪽 시간·단체·메모, 휴대폰은 그대로 한 줄 (style.css .adt)
   html += '<div class="card"><h3>' + IC.clock + '시간 정해진 객실 (미완료)</h3><div class="list">' + (dueRows.length ? dueRows.map(o => {
     const late = o.x.due <= now;
     return '<div class="r' + (late || o.x.due <= addMin(now, 60) ? ' hot' : '') + '"><span><b>' + esc(o.x.room) + '</b> · ' + esc(o.m.name) + '</span><span>' + esc(o.x.due) + '까지' + (late ? ' · 지남' : '') + '</span></div>';
@@ -960,7 +960,7 @@ function renderAdmin() {
     return '<div class="r"><span>' + tagHtml('단체:' + g, g) + '</span><span>' + d + ' / ' + a + '실' + (d >= a ? ' ✓' : ' · 남음 ' + (a - d)) + '</span></div>';
   }).join('') + '</div></div>';
   html += '<div class="card"><h3>객실 메모</h3><p class="rec" style="margin:0 0 6px">하자·악취 등 접수는 카톡·전화로 받아요. 여기는 메이드가 남긴 참고 메모예요.</p><div class="list">' + (issues.length ? issues.map(o =>
-    '<div class="r"><span><b>' + esc(o.x.room) + '</b> · ' + esc(o.m.name) + (o.r.issues.length ? ' · ' + esc(o.r.issues.join(', ')) : '') + (o.r.memo ? '<br><small>' + esc(o.r.memo) + '</small>' : '') + '</span><span>' + hm(o.r.at) + '</span></div>').join('') : '<div class="r"><span>아직 없어요.</span><span></span></div>') + '</div></div>';
+    '<div class="r"><span><b>' + esc(o.x.room) + '</b> · ' + esc(o.m.name) + (o.r.issues.length ? ' · ' + esc(o.r.issues.join(', ')) : '') + (o.r.memo ? '<br><small>' + esc(o.r.memo) + '</small>' : '') + '</span><span>' + hm(o.r.at) + '</span></div>').join('') : '<div class="r"><span>아직 없어요.</span><span></span></div>') + '</div></div></div></div>';
   } else if (admTab === 'assign') {
     html += '<div class="card"><h3>연결 상태</h3><div>' + relayLine() + '</div>' + cmpLine() + '</div>' + (HUB ? '' : upCard());   // 허브 안에선 정비보고서 올리기는 허브 쪽에 있음
   const chg = data.changes || [];
@@ -1006,7 +1006,10 @@ function renderAdmin() {
   }
   html += '<p class="rec" style="text-align:center">새 앱 ' + APP_VER + '</p>';
   const ae = document.activeElement, keep = ae && ae.id === 'voctxt' ? { id: ae.id, a: ae.selectionStart, b: ae.selectionEnd, st: ae.scrollTop } : null;   // 글 붙여넣는 중에 화면이 다시 그려져도 커서 유지
+  const scr = () => [...document.querySelectorAll('.adt .mgrid,.adt-side,.adt-side .list')], key = (el, i) => el.className + (el.parentNode.querySelector('h3') || { textContent: i }).textContent;   // 칸 안에서 내려 보던 자리 유지
+  const pos = {}; scr().forEach((el, i) => { if (el.scrollTop) pos[key(el, i)] = el.scrollTop; });
   $('#main').innerHTML = html;
+  scr().forEach((el, i) => { const y = pos[key(el, i)]; if (y) el.scrollTop = y; });
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.a, keep.b); } catch (e) {} el.scrollTop = keep.st; } }
 }
 function vocHtml() { return VOC.html(); }
