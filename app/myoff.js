@@ -40,29 +40,51 @@ export function setupMyOff(ctx) {
     '있어 주셔서 참 든든해요', '혼자 말고 같이 해요, 우리', '작은 정성이 큰 기쁨이 돼요', '오늘 하루도 응원할게요', '어깨 힘 빼고, 천천히 가요',
     '밥은 꼭 챙겨 드세요', '당신의 하루가 늘 빛나길 바라요', '서로 웃으며 인사해요', '오늘도 무사히, 함께 퇴근해요', '고마운 마음, 오늘도 전해요'];
   const prevMon = () => (monOf(today()) === today() ? addD(today(), -7) : '');   // 월요일에만 지난주 일요일 휴무를 봄
-  const stOn = ds => { const m = monOf(ds), x = rowOf(pubs[m], V.who); return x ? x.st[Math.round((Date.parse(ds) - Date.parse(m)) / 864e5)] || '' : ''; };
+  const stOn = (ds, n) => { const m = monOf(ds), x = rowOf(pubs[m], n); return x ? x.st[Math.round((Date.parse(ds) - Date.parse(m)) / 864e5)] || '' : ''; };
   const isOff = s => OFFS.indexOf(s) >= 0;
-  function cheerTxt() {
-    const t = today(), s = stOn(t), nx = stOn(addD(t, 1));
-    if (s === '사유') return '편안한 하루 보내세요';
+  //   work = 정비 레포트에 오늘 객실이 있는 분 — 휴무표가 아직 휴무여도 나오신 것이므로 쉬는 날 문구 대신 고마움 문구
+  function cheerTxt(n, work) {
+    const t = today(), s = stOn(t, n), nx = stOn(addD(t, 1), n);
+    if (s === '사유' && !work) return '편안한 하루 보내세요';
     if (t.slice(5) === '12-31') return '올 한 해 정말 고마웠어요';
     if (t.slice(5) === '01-01') return '새해 복 많이 받으세요';
-    if (s === PLUS) return '나와 주셔서 정말 고마워요';
+    if (s === PLUS || (work && isOff(s))) return '나와 주셔서 정말 고마워요';
     if (isOff(s)) return '오늘은 나를 위한 하루';
     if (isOff(nx) && nx !== '사유') return '내일은 쉬는 날이에요';
-    if (isOff(stOn(addD(t, -1)))) return '다시 만나 반가워요';
-    return CHEER[Math.max(0, Math.round((Date.parse(t) - Date.parse('2026-12-28')) / 864e5)) % CHEER.length];
+    if (isOff(stOn(addD(t, -1), n))) return '다시 만나 반가워요';
+    return usual(t);
   }
+  const usual = t => CHEER[Math.max(0, Math.round((Date.parse(t) - Date.parse('2026-12-28')) / 864e5)) % CHEER.length];
   const svg = p => '<svg width="20" height="20" viewBox="-20 -20 40 40" aria-hidden="true">' + p + '</svg>';
   const FLOWER = svg([0, 72, 144, 216, 288].map(a => '<ellipse cy="-10" rx="7" ry="9" fill="#ED93B1" transform="rotate(' + a + ')"/>').join('') + '<circle r="4.5" fill="#FAC775"/>');
   const CLOVER = svg([45, 135, 225, 315].map(a => '<path d="M0 0C-13 -7 -10 -19 -4 -18C-1.5 -18 0 -16 0 -14C0 -16 1.5 -18 4 -18C10 -19 13 -7 0 0Z" fill="#378ADD" transform="rotate(' + a + ') translate(0 -1.5) scale(.8 .95)"/>').join(''));
   function cheer() {
     if (V.mon !== weeks()[0]) return '';
     const pm = prevMon(); if (pm && !(pm in pubs)) return '<div class="off-ch"></div>';   // 지난주를 읽는 동안 자리만 (글이 바뀌어 보이지 않게)
-    const k = 'rm_off_ch_' + (who[V.who] ? who[V.who].pid : V.who), t = today(), g = V.go = V.go || {};
-    if (g[k] === undefined) { g[k] = lsGet(k) === t ? 0 : Date.now(); if (g[k]) lsSet(k, t); }
-    const el = Date.now() - g[k], blue = ((who[V.who] || {}).names || []).some(n => BLUE.indexOf(n) >= 0);
-    return '<div class="off-ch' + (blue ? ' b' : '') + (el < 1500 ? ' go" style="--el:-' + el + 'ms' : '') + '">' + (blue ? CLOVER : FLOWER) + '<span>' + cheerTxt() + '</span></div>';
+    return chHtml('off-ch', 'rm_off_ch_' + (who[V.who] ? who[V.who].pid : V.who), isBlue(V.who), cheerTxt(V.who));
+  }
+  const isBlue = n => [clean(n)].concat((who[n] || {}).names || []).some(x => BLUE.indexOf(x) >= 0);
+  const bloom = {};   // 꽃은 열쇠(k)마다 하루 한 번. 피는 중에 화면을 다시 그려도 이어서 핌
+  function chHtml(cls, k, blue, txt) {
+    const t = today(), b = bloom[k + t] === undefined ? (bloom[k + t] = lsGet(k) === t ? 0 : Date.now()) : bloom[k + t]; if (b && lsGet(k) !== t) lsSet(k, t);
+    const el = Date.now() - b;
+    return '<div class="' + cls + (blue ? ' b' : '') + (el < 1500 ? ' go" style="--el:-' + el + 'ms' : '') + '">' + (blue ? CLOVER : FLOWER) + '<span>' + txt + '</span></div>';
+  }
+  // 정비 레포트 첫 화면 남색 칸, 이름 바로 아래 한 줄 (12/29 부소장님) — names = 화면에 나온 분들, work = 오늘 객실 있음, done = 모두 끝냄
+  //   2인 1조는 휴무가 서로 달라 평소 · 날짜 문구만. 휴무표를 읽는 동안은 자리만 비워 두고, 4초가 지나거나 못 읽으면 평소 문구
+  let waitFrom = 0;
+  function line(names, work, done) {
+    const t = today(), solo = names.length === 1, n = names[0], k = 'rm_sum_ch_' + names.map(clean).join('_'), blue = names.every(isBlue);
+    if (done) return chHtml('sum-ch', k + '_d', blue, '오늘도 정말 수고 많으셨어요');
+    if (solo && state !== 'no') {
+      const need = [monOf(t), monOf(addD(t, 1)), monOf(addD(t, -1))];
+      if (state !== 'ok' || need.some(m => !(m in pubs))) {
+        if (!waitFrom) { waitFrom = Date.now(); setTimeout(() => ctx.redrawBar(), 4100); }
+        if (Date.now() - waitFrom < 4000) return '<div class="sum-ch"></div>';
+      }
+    }
+    const day = t.slice(5) === '12-31' || t.slice(5) === '01-01';
+    return chHtml('sum-ch', k, blue, solo || day ? cheerTxt(solo ? n : '', work) : usual(t));
   }
   const weeks = () => { const m = monOf(today()); return [m, addD(m, 7)]; };
 
@@ -77,7 +99,7 @@ export function setupMyOff(ctx) {
       if (key !== k) return;
       P.forEach((n, i) => { if (got[i]) who[n] = { pid: got[i].pid, names: [n].concat(got[i].names).map(clean) }; });
       state = 'ok'; tries = 0;
-    } catch (e) { if (key === k) { state = 'no'; msg = String(e && e.message || e); draw(); } return; }
+    } catch (e) { if (key === k) { state = 'no'; msg = String(e && e.message || e); draw(); ctx.redrawBar(); } return; }
     weeks().forEach(mon => {
       try {
         subs.push(S.listenDoc('rmsched_pub/' + mon, d => {
@@ -88,7 +110,7 @@ export function setupMyOff(ctx) {
       } catch (e) { state = 'no'; }
     });
     // 응원 한마디용 지난주 (월요일만) — 못 읽어도 휴무 화면에는 영향 없음
-    const pm = prevMon(), put = d => { if (key !== k) return; const first = !(pm in pubs); pubs[pm] = d && Array.isArray(d.rows) ? d : null; if (first && V && V.page === 'my') draw(); };
+    const pm = prevMon(), put = d => { if (key !== k) return; const first = !(pm in pubs); pubs[pm] = d && Array.isArray(d.rows) ? d : null; if (first) ctx.redrawBar(); if (first && V && V.page === 'my') draw(); };
     if (pm) try { subs.push(S.listenDoc('rmsched_pub/' + pm, put, () => put(null))); } catch (e) { put(null); }
     draw();
   }
@@ -189,5 +211,5 @@ export function setupMyOff(ctx) {
     else if (k === 'ok') { const x = rowOf(pubs[V.mon], V.who); if (x) V.shown[V.mon + '|' + V.who] = sig(x); }
     draw();
   });
-  return { btn, draw, back, closed };
+  return { btn, draw, back, closed, line };
 }
