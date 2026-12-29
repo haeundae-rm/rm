@@ -6,7 +6,7 @@
 // 12/30 소장님 「켜짐인데 알림이 안 가는 메이드가 있다」:
 //   전엔 휴대폰 「허용」만 보고 「켜짐」이라 했음 → 서버 연결이 끊겨도(등록 실패 · 아이폰이 구독을 끊음 · 서버가 죽은 등록을 지움) 켜짐으로 보이고, 사흘 뒤에야 다시 등록
 //   이제 앱을 열 때와 30분마다 서버에 등록이 그대로 있는지 보고, 없거나 다르면 바로 새로 연결. 단추(app.js notifBtn)는 진짜 연결된 때만 「켜짐」
-const VER = '2026.12.30-2';
+const VER = '2026.12.30-3';
 const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3, CHECK = 30 * 60e3;
 
 export function setupPush(S, opt) {
@@ -69,10 +69,10 @@ export function setupPush(S, opt) {
     },
     // 「시험 알림」: 등록(또는 갱신)하면서 서버에 시험을 부탁 → 성공이면 true, 안 되면 오류 글
     //   죽은 등록이면 서버가 보내다 실패하고 등록을 지움 → 잠시 뒤 확인해서 지워졌으면 새로 연결하고 한 번 더 시험 (fixed(true | 오류 글))
-    test(name, fixed) {
+    test(name, fixed, force) {   // force = 구독을 버리고 새로 (점검 창 「다시 시험하기」)
       if (!uid || !name || perm() !== 'granted') return Promise.resolve('알림이 허용되지 않았어요');
       if (busy) return Promise.resolve('알림을 연결하는 중이에요. 잠시 뒤 다시 눌러 주세요');
-      return run(() => register(name, true, !!ls().dead)).then(r => {
+      return run(() => register(name, true, !!force || !!ls().dead)).then(r => {
         if (r === true) (opt.waits || [5000, 7000]).reduce((p, ms) => p.then(done => done || new Promise(z => setTimeout(z, ms)).then(() => busy || look(name).then(x => {
           if (x !== 'gone') return false;
           drop(true); return run(() => register(name, true, true)).then(y => { if (fixed) fixed(y); return true; });

@@ -68,6 +68,7 @@ self.addEventListener('push', e => {
       body: d.body || '앱을 열어 확인해 주세요', tag: d.tag || 'rm', renotify: !quiet, silent: quiet, requireInteraction: !quiet && /^(xwn|late|prio)-/.test(d.tag || ''),
       icon: '../icon-192.png', badge: '../icon-192.png', vibrate: quiet ? undefined : [400, 150, 400, 150, 400], data: { url: d.url || SCOPE }
     });
+    if (d.tag === 'rm-test') (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(c => c.postMessage({ rmTest: 1 }));   // 점검 창에 「휴대폰까지 왔다」고 알림 (12/30)
   })());
 });
 // 🟣 늦은 퇴실 알림 (11/27): 알림을 누르면 열려 있는 레포트 화면으로 (없으면 새로 열기)
