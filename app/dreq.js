@@ -8,6 +8,9 @@
 //   먼저 할 방은 메이드가 최대 2실 고름 (선택). 시간 정해진 방은 미리 골라 둠
 // 저장: sup/{날짜}/req/{메이드 이름} 하나를 덮어씀 (n = 오늘 몇 번째, hist = 지난 요청 시각). 정비보조가 그 메이드 방을 체크하면 정비보조 앱에서 저절로 꺼짐
 // 판단은 누를 때 한 번만 정비 지원 기록(sup/{날짜}, rows, rm)을 읽어서 함 — 메이드 휴대폰이 늘 구독하지 않게 (읽기 비용)
+// 12/29 부소장님: 버튼이 안 보인다는 분들이 있어서 고침
+//   · 낮에 바뀐 더티 수량 · 담당(sup/{날}/rows 의 '변경' 줄만 구독, 하루 30줄 안팎)까지 셈 — 예전엔 아침 배분 수량만 봐서 6→8실로 늘어도 6실에서 버튼이 꺼졌음
+//   · 요청할 수 없을 때도 버튼 자리는 늘 있고 이유를 적음 (배분 전 · 대상 아님 · 못 읽음). 내 방이 모두 끝났을 때만 없음
 export const COOL = 20 * 60e3, OPEN = '10:30', MAXR = 2;
 
 const num = v => { const n = typeof v === 'number' ? v : v instanceof Date ? v.getTime() : Date.parse(v); return isNaN(n) ? 0 : n; };
@@ -73,7 +76,7 @@ export function judge(info, names, left, hm) {
 /** app.js 에 붙이기. g = 앱 상태 꺼내는 함수들 */
 export function setupDreq(g) {
   const { S, esc, toast } = g;
-  let reqDoc = null, supPlan = null, subs = [], busy = false, dlg = null, tick = 0;
+  let reqDoc = null, supPlan = null, supSt = 'load', chg = [], gen = 0, subs = [], busy = false, dlg = null, tick = 0;
   const box = document.createElement('div'); box.id = 'dreqsheet'; document.body.appendChild(box);
   const hm = ms => { const d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
   const nowHM = () => hm(Date.now());
@@ -83,21 +86,23 @@ export function setupDreq(g) {
   const firstGet = () => { try { return Number(localStorage.getItem(FK()) || 0); } catch (e) { return 0; } };
   const firstSet = v => { try { localStorage.setItem(FK(), String(v)); } catch (e) {} };
 
+  // supSt: load = 아직 못 받음 · ok = 받음(supPlan 이 null 이면 배분 전) · err = 못 읽음(30초 뒤 다시)
   function listen(day, me, mate) {
-    stop(); reqDoc = null; supPlan = null;
+    stop(); reqDoc = null; supPlan = null; supSt = 'load'; chg = []; lastM = null;
     if (!me) return;
-    subs.push(S.listenDoc('sup/' + day + '/req/' + me, d => { reqDoc = d; g.update(); }, () => {}));
-    subs.push(S.listenDoc('sup/' + day, d => { supPlan = d; g.update(); }, () => {}));   // 더티 대상인지만 봄 (문서 1개)
-    if (!tick) tick = setInterval(() => { if ((reqDoc || supPlan) && document.visibilityState === 'visible' && lightKey() !== lastKey) g.update(); }, 30000);   // 'N분째' 글자 · 버튼 켜짐/꺼짐 (바뀔 때만 다시 그림)
+    const G = gen;
+    const sub = (go, bad) => { let off = null; const run = () => { if (G !== gen) return; off = go(() => { if (G !== gen) return; if (bad) bad(); setTimeout(run, 30000); }); }; run(); subs.push(() => { if (off) off(); }); };
+    sub(err => S.listenDoc('sup/' + day + '/req/' + me, d => { reqDoc = d; g.update(); }, err));
+    sub(err => S.listenDoc('sup/' + day, (d, meta) => { supPlan = d; supSt = d || !(meta && meta.fromCache) ? 'ok' : 'load'; g.update(); }, err), () => { if (!supPlan) supSt = 'err'; g.update(); });
+    sub(err => S.listenQuery('sup/' + day + '/rows', [['tab', '==', '변경']], docs => { chg = docs; g.update(); }, err));
+    if (!tick) tick = setInterval(() => { if (lastM && document.visibilityState === 'visible' && lightKey() !== lastKey) g.update(); }, 30000);   // 'N분째' 글자 · 버튼 켜짐/꺼짐 (바뀔 때만 다시 그림)
   }
-  function stop() { subs.forEach(f => { try { f(); } catch (e) {} }); subs = []; }
+  function stop() { gen++; subs.forEach(f => { try { f(); } catch (e) {} }); subs = []; }
 
-  // 이 화면 메이드가 더티 지원을 받는지 (아침 배분에 담당 정비보조가 있거나, 이미 더티 끝난 방이 있음)
-  function isTarget(m) {
-    const names = m.team && m.team.length ? m.team : [m.name];
-    const plan = supPlan && Array.isArray(supPlan.plan) ? supPlan.plan : [];
-    if (plan.some(x => x && names.indexOf(String(x.m || '').trim()) >= 0 && clean(x.w) && Number(x.n) > 0)) return true;
-    return m.rooms.some(x => g.isDirty(x.room));
+  // 지금 이 화면 메이드의 더티 배정 (아침 배분 + 낮에 바뀐 수량 · 담당). 담당 정비보조가 있고 더티가 있는 것만
+  function mine(m) {
+    const names = m.team && m.team.length ? m.team : [m.name], info = supMaids(supPlan, chg, null, null, g.today());
+    return names.map(n => info.maids[n]).filter(x => x && x.worker && x.dirty > 0);
   }
   const leftRooms = m => m.rooms.filter(x => !g.done(m, x));
   const dirtyNow = m => m.rooms.filter(x => g.isDirty(x.room)).length;   // 정비보조가 한 방 (중계, 완료한 방 포함)
@@ -115,24 +120,28 @@ export function setupDreq(g) {
   let lastM = null, lastKey = '';
   function live(m, s) {
     if (s.st !== 'none' && !s.canAgain) return { on: false, msg: '다음 요청은 <b>' + hm(s.next) + '</b>부터 할 수 있어요.' };
-    const names = m.team && m.team.length ? m.team : [m.name];
-    const plan = supPlan && Array.isArray(supPlan.plan) ? supPlan.plan : [];
-    const mine = plan.filter(x => x && names.indexOf(String(x.m || '').trim()) >= 0 && clean(x.w) && Number(x.n) > 0);
-    const left = leftRooms(m).length;
-    if (mine.length) {
-      const n = mine.reduce((a, x) => a + Number(x.n), 0), R = Math.max(0, n - Math.min(n, dirtyNow(m)));
-      if (R <= 0) return { on: false, msg: '오늘 받을 더티 ' + n + '실을 다 받았어요.' };
+    const L = mine(m), got = dirtyNow(m);
+    if (!L.length) {
+      if (supSt === 'load') return { on: false, msg: '더티 배분을 불러오는 중이에요.' };
+      if (supSt === 'err') return { on: false, msg: '더티 배분을 읽지 못했어요. 인터넷을 확인해 주세요. 잠시 뒤 저절로 다시 읽어요.' };
+      if (!supPlan || !Array.isArray(supPlan.plan) || !supPlan.plan.length) return { on: false, msg: '오늘 더티 배분이 아직 안 올라왔어요. 올라오면 저절로 켜져요.' };
+      if (got) return { on: false, msg: '오늘 받을 더티를 다 받았어요. 더 필요하면 관리자에게 말씀해 주세요.' };
+      return { on: false, msg: '오늘은 더티 지원 대상이 아니에요. 필요하면 관리자에게 말씀해 주세요.' };
+    }
+    if (L.length) {
+      const n = L.reduce((a, x) => a + x.dirty, 0);
+      if (got >= n) return { on: false, msg: '오늘 받을 더티 ' + n + '실을 다 받았어요.' };
     }
     if (nowHM() < OPEN) return { on: false, msg: '더티 요청은 <b>10시 30분</b>부터 할 수 있어요.' };
     return { on: true, msg: '지금 요청할 수 있어요. 정비보조 휴대폰에 바로 떠요.' };
   }
-  function lightKey() { if (!lastM) return ''; const s = state(lastM); return s.st + '|' + live(lastM, s).on + '|' + (s.since ? mins(s.since) : '') + '|' + (s.left || 0); }
+  const keyOf = (s, lv) => s.st + '|' + s.canAgain + '|' + lv.on + '|' + lv.msg + '|' + (s.since ? mins(s.since) : '') + '|' + (s.left || 0);
+  function lightKey() { if (!lastM) return ''; const s = state(lastM); return keyOf(s, live(lastM, s)); }
   function band(m) {
-    if (!m || !isTarget(m)) return '';
-    const left = leftRooms(m).length;
-    if (!left) return '';
+    lastM = null;
+    if (!m || !leftRooms(m).length) return '';
     const s = state(m), lv = live(m, s);
-    lastM = m; lastKey = s.st + '|' + lv.on + '|' + (s.since ? mins(s.since) : '') + '|' + (s.left || 0);
+    lastM = m; lastKey = keyOf(s, lv);
     if (s.st === 'wait') {
       const part = s.pick && s.left < s.pick;   // 긴급 요청한 방 중 일부만 끝남 (정비 지원 화면과 같은 말)
       return '<div class="dreq on"><div class="dq-t">' + (part ? '🔔 긴급 요청한 방이 <b>' + s.left + '개</b> 남았어요' : '🔔 더티 요청함 · <b>' + (mins(s.since) ? mins(s.since) + '분째' : '방금') + '</b> 기다리는 중') + '</div>' +
@@ -140,7 +149,7 @@ export function setupDreq(g) {
         (s.canAgain && lv.on ? '<button class="dq-btn lit" data-dreq="1"' + (busy ? ' disabled' : '') + '>' + (busy ? '확인하는 중…' : '🔔 다시 알리기') + '</button>'
           : '<button class="dq-btn" disabled>🔔 다시 알리기</button><p class="dq-n">' + (s.canAgain ? lv.msg : '다시 알리기는 <b>' + hm(s.next) + '</b>부터 할 수 있어요.') + '</p>') + '</div>';
     }
-    if (s.st === 'came' && !s.canAgain) return '<div class="dreq ok"><div class="dq-t">✓ 정비보조가 더티를 시작했어요</div><p class="dq-n">다음 요청은 <b>' + hm(s.next) + '</b>부터 할 수 있어요.</p></div>';
+    if (s.st === 'came' && !s.canAgain) return '<div class="dreq ok"><div class="dq-t">✓ 정비보조가 더티를 시작했어요</div><button class="dq-btn" disabled>🛏 더티 요청하기</button><p class="dq-n">다음 요청은 <b>' + hm(s.next) + '</b>부터 할 수 있어요.</p></div>';
     if (!lv.on) return '<div class="dreq off"><button class="dq-btn" disabled>🛏 더티 요청하기</button><p class="dq-n">' + lv.msg + '</p></div>';
     return '<div class="dreq"><button class="dq-btn lit" data-dreq="1"' + (busy ? ' disabled' : '') + '>' + (busy ? '확인하는 중…' : '🛏 더티 요청하기') + '</button>' +
       '<p class="dq-n">' + lv.msg + '</p></div>';
