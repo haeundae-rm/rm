@@ -2,20 +2,20 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.30-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.30-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.30-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.30-2';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.30-2';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.30-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2026.12.30-1';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.30-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.30-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.30-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.30-1';
-import { setupClock } from './clockui.js?v=2026.12.30-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.30-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.30-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2026.12.30-2';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2026.12.30-2';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.30-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.30-2';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.30-2';
+import { setupClock } from './clockui.js?v=2026.12.30-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.30-2';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.30-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.30-1';
+const APP_VER = '2026.12.30-2';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -395,7 +395,7 @@ function offline() { return !navigator.onLine || (dayCache && cacheSince && Date
 // 화면
 // =====================================================================
 const vibe = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
-const PS = setupPush(S);   // 🔔 서버 푸시: 알림 허용된 휴대폰은 저절로 등록 (push_rm/{uid})
+const PS = setupPush(S, { onErr: m => report('알림 연결', m), onChange: () => { if (!isAdm) update(); } });   // 🔔 서버 푸시: 알림 허용된 휴대폰은 저절로 등록 (push_rm/{uid})
 const DR = setupDreq({ S, esc, toast: m => toast(m), update: () => update(), vibe: ms => vibe(ms), withTimeout: (p, ms, m) => withTimeout(p, ms, m), report: (w, m) => report(w, m),
   today: () => today, me: () => me, uid: () => user && user.uid, ver: APP_VER, isDirty: r => isDirty(r), done: (m, x) => !!recOf(recWho(m, x), x.room) });
 // 🕘 출퇴근 (2026-12-09): 화면 · 창 · 누르기는 clockui.js, 셈은 clock.js (허브 출퇴근 이력과 같이 씀)
@@ -990,6 +990,10 @@ function renderAdmin() {
   }).join('') + '</div><p class="rec" style="margin:6px 0 0">최근 14일 안의 확인 기준이에요.</p></div>';
   const devs = data.devices || [], regNames = devs.map(d => d.name);
   const unreg = data.maids.filter(m => regNames.indexOf(m.name) < 0).map(m => m.name);
+  loadPush();
+  // 🔔 12/30: 누구 휴대폰이 서버 알림에 연결돼 있나 (「켜짐」인데 안 오는 분 찾기) — 3주 넘게 안 연 휴대폰은 서버가 안 보냄
+  const pushTag = n => { if (!pushDocs) return ''; const L = pushDocs.filter(x => x.name === n && Date.now() - (x.at || 0) < 21 * 864e5);
+    return L.length ? '<br><small style="color:#2E7D32">🔔 알림 연결됨' + (L.some(x => /iPhone|iPad/.test(x.ua || '')) ? ' · 아이폰' : '') + '</small>' : '<br><small style="color:#B23A48">🔕 알림 연결 안 됨</small>'; };
   const byN = {}; devs.forEach(d => { (byN[d.name] = byN[d.name] || []).push(d); });
   const tp = teamPairs.length ? teamPairs : null;
   html += '<div class="card"><h3>2인 1조 (부부 메이드)</h3><p class="rec" style="margin:0 0 6px">정비보고서·실적은 각자 이름 그대로, 휴대폰 하나에서 두 분 객실을 함께 보고 체크해요. 이름 고르기에서 두 분이 한 버튼으로 나와요.</p><div class="list">' +
@@ -997,7 +1001,7 @@ function renderAdmin() {
       : '<div class="r"><span>아직 설정 안 됨</span><span></span></div>') + '</div><div class="acts"><button class="go" data-teams="1">' + (tp ? '고치기' : '설정하기') + '</button></div></div>';
   html += '<div class="card"><h3>휴대폰 등록 관리 (새 앱)</h3><p class="rec" style="margin:0 0 6px">잘못 등록했으면 해제하세요. 해제하면 그 휴대폰은 이름 고르기 화면으로 돌아가요.</p><div class="list">' +
     (devs.length ? Object.keys(byN).sort().map(n => { const last = byN[n].reduce((a, d) => Math.max(a, d.at || 0), 0);
-      return '<div class="r"><span><b>' + esc(n) + '</b> <small style="color:var(--muted)">' + (byN[n].length > 1 ? byN[n].length + '대 · ' : '') + esc(last ? seoulDate(last).slice(5).replace('-', '/') + ' ' + hm(last) : '') + '</small></span><span><button class="ghost" data-release="' + esc(n) + '">해제</button></span></div>'; }).join('')
+      return '<div class="r"><span><b>' + esc(n) + '</b> <small style="color:var(--muted)">' + (byN[n].length > 1 ? byN[n].length + '대 · ' : '') + esc(last ? seoulDate(last).slice(5).replace('-', '/') + ' ' + hm(last) : '') + '</small>' + pushTag(n) + '</span><span><button class="ghost" data-release="' + esc(n) + '">해제</button></span></div>'; }).join('')
       : '<div class="r"><span>아직 등록된 휴대폰이 없어요.</span><span></span></div>') + '</div>' +
     (unreg.length ? '<p class="rec" style="margin:8px 0 0">새 앱 미등록 ' + unreg.length + '명: ' + esc(unreg.join(', ')) + '</p>' : '') +
     (devs.length ? '<div class="acts" style="margin-top:8px"><button class="danger" data-release-all="1">등록 전체 해제 (' + devs.length + '대)</button></div>' : '') + '</div>';
@@ -1186,6 +1190,9 @@ function notifState() { try { if (KAKAO || !('Notification' in window) || !navig
 function notifBtn() {
   if (isAdm) return '';
   const st = notifState();
+  const ps = st === 'granted' && me && devState === 'ok' && S.kind !== 'demo' ? PS.state(me) : 'on';   // 12/30: 「허용」만이 아니라 서버와 진짜 연결됐는지
+  if (ps === 'bad') return '<button class="tbtn nbtn off" data-notifbtn="1" aria-label="알림이 서버와 연결되지 않음 · 누르면 다시 연결">🔕 다시 연결</button>';
+  if (ps === 'wait') return '<button class="tbtn nbtn" data-notifbtn="1">🔔 연결 중</button>';
   if (st === 'granted') return '<button class="tbtn nbtn ok" data-notifbtn="1" aria-label="알림 켜짐 · 누르면 시험 알림">🔔 켜짐</button>';
   if (st === 'default') return '<button class="tbtn nbtn ask" data-notifbtn="1">🔔 알림 허용</button>';
   return '<button class="tbtn nbtn off" data-notifbtn="1">🔕 알림 ' + (st === 'denied' ? '꺼짐' : '안 됨') + '</button>';
@@ -1195,7 +1202,7 @@ function notifTest() {
   const local = () => { try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {} };
   if (isAdm || !me || devState !== 'ok') { local(); toast('시험 알림을 보냈어요. 휴대폰 위에 떴는지 봐 주세요.'); return; }
   toast('서버에 시험 알림을 부탁하는 중…');
-  PS.test(me).then(r => {
+  PS.test(me, y => toast(y === true ? '끊겨 있던 알림을 새로 연결했어요. 시험 알림을 다시 보냈어요.' : '알림을 다시 연결하지 못했어요 (' + y + ')')).then(r => {
     if (r === true) toast('서버에서 시험 알림을 보냈어요. 10초 안에 휴대폰 위에 뜨면 앱을 꺼 둬도 알림이 와요.');
     else { local(); toast('서버 알림 등록이 안 됐어요 (' + r + '). 앱을 켜 둘 때만 알림이 와요.'); }
   });
@@ -1760,6 +1767,12 @@ const MW = setupMyWork({ esc, lsGet, lsSet, toast, vibe, call: (fn, a, as) => le
 // =====================================================================
 const errSent = {};
 let errCount = 0;
+// 🔔 관리자 「휴대폰 등록 관리」에 보일 알림 연결 상태 (5분에 한 번만 읽음)
+let pushDocs = null, pushAt = 0;
+function loadPush() {
+  if (!isAdm || Date.now() - pushAt < 5 * 60e3) return; pushAt = Date.now();
+  S.getQuery('push_rm', []).then(L => { pushDocs = L.map(x => x.data); update(); }, e => console.warn('알림 등록 읽기 실패', e));
+}
 function report(where, msg) {
   try {
     const m = String(msg || '').slice(0, 500), k = where + '|' + m;

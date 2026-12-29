@@ -53,17 +53,20 @@ async function cacheFirst(e, req) {
 }
 // 🔔 서버 푸시 (12/18): 서버 함수 rmPush 가 데이터만 보냄 { title, body, tag, url } → 여기서 휴대폰 알림을 띄움
 //   앱 화면이 지금 보이면 띄우지 않음 (앱이 직접 소리 · 진동 · 띠를 냄 → 두 번 울리지 않게). 「시험 알림」(rm-test)은 늘 띄움
+//   12/30: 아이폰은 푸시를 받고 알림을 안 띄우는 일이 세 번 쌓이면 그 휴대폰 구독을 끊어 버림 (「켜짐」인데 알림이 안 옴) → 아이폰은 앱이 보여도 소리 없이 띄움
+const APPLE = /iPhone|iPad|iPod/.test(self.navigator.userAgent) || (/Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium|Android/.test(self.navigator.userAgent));
 self.addEventListener('push', e => {
   let d = {};
   try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j || {}; } catch (_) { try { d = { body: e.data ? e.data.text() : '' }; } catch (__) {} }
   e.waitUntil((async () => {
+    let quiet = false;
     if (d.tag !== 'rm-test') {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (all.some(c => c.visibilityState === 'visible' && new URL(c.url).pathname.indexOf(SCOPE) === 0)) return;
+      if (all.some(c => c.visibilityState === 'visible' && new URL(c.url).pathname.indexOf(SCOPE) === 0)) { if (!APPLE) return; quiet = true; }
     }
     await self.registration.showNotification(d.title || '🔔 정비 레포트', {
-      body: d.body || '앱을 열어 확인해 주세요', tag: d.tag || 'rm', renotify: true, requireInteraction: /^(xwn|late|prio)-/.test(d.tag || ''),
-      icon: '../icon-192.png', badge: '../icon-192.png', vibrate: [400, 150, 400, 150, 400], data: { url: d.url || SCOPE }
+      body: d.body || '앱을 열어 확인해 주세요', tag: d.tag || 'rm', renotify: !quiet, silent: quiet, requireInteraction: !quiet && /^(xwn|late|prio)-/.test(d.tag || ''),
+      icon: '../icon-192.png', badge: '../icon-192.png', vibrate: quiet ? undefined : [400, 150, 400, 150, 400], data: { url: d.url || SCOPE }
     });
   })());
 });

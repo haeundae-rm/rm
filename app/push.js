@@ -3,11 +3,15 @@
 // 서버 함수 rmPush 가 허브 정비보고서의 meta/xwn · late · prio 변화를 보고 그 방 담당 메이드(+짝) 휴대폰에 보냄
 // 이름 · 로그인 · 토큰이 바뀌었거나 사흘이 지나면 다시 등록 (서버는 3주 넘게 안 연 휴대폰은 안 보냄)
 // 「시험 알림」 = test 칸을 찍으면 서버가 이 휴대폰에만 진짜 푸시를 보냄 (앱을 닫아 놓고도 확인 가능)
-const VER = '2026.12.18-1';
-const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3;
+// 12/30 소장님 「켜짐인데 알림이 안 가는 메이드가 있다」:
+//   전엔 휴대폰 「허용」만 보고 「켜짐」이라 했음 → 서버 연결이 끊겨도(등록 실패 · 아이폰이 구독을 끊음 · 서버가 죽은 등록을 지움) 켜짐으로 보이고, 사흘 뒤에야 다시 등록
+//   이제 앱을 열 때와 30분마다 서버에 등록이 그대로 있는지 보고, 없거나 다르면 바로 새로 연결. 단추(app.js notifBtn)는 진짜 연결된 때만 「켜짐」
+const VER = '2026.12.30-2';
+const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3, CHECK = 30 * 60e3;
 
-export function setupPush(S) {
-  let uid = '', busy = false, err = '', tried = 0;
+export function setupPush(S, opt) {
+  opt = opt || {};
+  let uid = '', busy = false, err = '', tried = 0, checked = 0;
   const ls = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
   const save = v => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) {} };
   const ua = navigator.userAgent || '';
@@ -15,33 +19,66 @@ export function setupPush(S) {
   const perm = () => (can() ? Notification.permission : 'none');
   const late = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
 
-  async function register(name, test) {
-    const reg = await navigator.serviceWorker.ready;
-    const tok = await late(S.pushToken(reg), 20000, '알림 등록이 늦어요. 인터넷 연결을 확인해 주세요');
+  // fresh = 죽은 구독을 버리고 새로 (그냥 부르면 Firebase 가 휴대폰에 적어 둔 옛 토큰을 일주일 동안 그대로 돌려줌)
+  async function register(name, test, fresh) {
+    const id = uid, L0 = ls(), reg = await late(navigator.serviceWorker.ready, 20000, '알림 준비가 늦어요. 앱을 닫았다 다시 열어 주세요');
+    if (fresh) { const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe().catch(() => {}); }
+    let tok;
+    try { tok = await late(S.pushToken(reg), 20000, '알림 등록이 늦어요. 인터넷 연결을 확인해 주세요'); }
+    catch (e) { if (navigator.onLine !== false && !fresh) save(Object.assign(ls(), { dead: 1 })); throw e; }   // 인터넷은 되는데 토큰을 못 받음 → 다음엔 새 구독으로
     if (!tok) throw new Error('이 브라우저는 서버 알림을 지원하지 않아요');
-    const doc = { name, token: tok, at: S.SERVER_TIME, ua: ua.slice(0, 200), ver: VER };
+    const n = (L0.n || 0) + (fresh ? 1 : 0);   // 다시 연결한 횟수 (ver 뒤에 +r3 처럼 → 자주 끊기는 휴대폰 찾기)
+    const doc = { name, token: tok, at: S.SERVER_TIME, ua: ua.slice(0, 200), ver: VER + (n ? '+r' + Math.min(n, 999) : '') };
     if (test) doc.test = S.SERVER_TIME;
-    await late(S.set('push_rm/' + uid, doc), 15000, '저장이 늦어요. 인터넷 연결을 확인해 주세요');
-    save({ uid, name, at: Date.now(), tok: tok.slice(-16) });
+    await late(S.set('push_rm/' + id, doc), 15000, '저장이 늦어요. 인터넷 연결을 확인해 주세요');
+    save({ uid: id, name, at: Date.now(), tok: tok.slice(-16), n }); checked = Date.now();
+  }
+  const drop = dead => { const L = ls(); save({ n: L.n || 0, dead: dead ? 1 : 0 }); };   // 연결 끊김 표시 (횟수는 남김). dead = 서버가 지운 등록 → 새 구독으로만 다시 연결
+  const fail = e => { err = (e && e.message) || '알림 연결 실패'; console.warn('서버 알림 등록 실패', e); if (opt.onErr) opt.onErr(((e && e.code) || '') + ' ' + err); return err; };
+  const run = f => { busy = true; return f().then(() => { err = ''; return true; }, fail).then(r => { busy = false; if (opt.onChange) opt.onChange(); return r; }); };
+  // 서버에 이 휴대폰 등록이 그대로 있나: 'ok' / 'gone'(서버가 지움 = 죽은 등록) / 'diff'(휴대폰 구독이 없거나 이름 · 토큰이 다름)
+  async function look(name) {
+    const d = await late(S.get('push_rm/' + uid, true), 15000, '확인이 늦어요');
+    if (!d || !d.token) return 'gone';
+    const reg = await late(navigator.serviceWorker.ready, 15000, '확인이 늦어요'), sub = await reg.pushManager.getSubscription();
+    return sub && d.name === name && d.token.slice(-16) === ls().tok ? 'ok' : 'diff';
   }
 
   const P = {
     // 서버 알림이 이 휴대폰 · 이 이름으로 켜져 있나 (켜져 있으면 앱이 직접 띄우던 휴대폰 알림은 안 띄움 — 두 번 울리지 않게)
     on(name) { const L = ls(); return perm() === 'granted' && !!uid && L.uid === uid && L.name === name && Date.now() - (L.at || 0) < 21 * 24 * 3600e3; },
-    // 허용된 휴대폰: 조용히 등록 · 갱신 (화면 그릴 때마다 불러도 됨)
+    // 단추에 보일 상태: on 연결됨 / wait 연결하는 중 / bad 연결 안 됨
+    state(name) { return P.on(name) ? 'on' : perm() === 'none' || (err && !busy) ? 'bad' : 'wait'; },
+    // 허용된 휴대폰: 조용히 등록 · 갱신 · 확인 (화면 그릴 때마다 불러도 됨)
     sync(name) {
       if (busy || !uid || !name || perm() !== 'granted') return;
-      const L = ls();
-      if (L.uid === uid && L.name === name && Date.now() - (L.at || 0) < AGAIN) return;
-      if (Date.now() - tried < 60e3) return;   // 실패하면 1분 뒤에 다시
-      tried = Date.now(); busy = true;
-      register(name, false).then(() => { err = ''; }, e => { err = (e && e.message) || ''; console.warn('서버 알림 등록 실패', e); }).then(() => { busy = false; });
+      const L = ls(), now = Date.now();
+      if (L.uid === uid && L.name === name) {
+        if (now - checked < CHECK) return;
+        checked = now; busy = true;
+        look(name).then(r => {
+          busy = false;
+          if (r === 'ok' && now - (L.at || 0) < AGAIN) return;
+          if (r !== 'ok') drop(r === 'gone');
+          tried = Date.now(); return run(() => register(name, false, r === 'gone'));
+        }, () => { busy = false; checked = now - CHECK + 60e3; });   // 인터넷이 안 되면 1분 뒤 다시 확인
+        return;
+      }
+      if (now - tried < 60e3) return;   // 실패하면 1분 뒤에 다시
+      tried = now; run(() => register(name, false, !!L.dead));
     },
     // 「시험 알림」: 등록(또는 갱신)하면서 서버에 시험을 부탁 → 성공이면 true, 안 되면 오류 글
-    test(name) {
+    //   죽은 등록이면 서버가 보내다 실패하고 등록을 지움 → 잠시 뒤 확인해서 지워졌으면 새로 연결하고 한 번 더 시험 (fixed(true | 오류 글))
+    test(name, fixed) {
       if (!uid || !name || perm() !== 'granted') return Promise.resolve('알림이 허용되지 않았어요');
-      busy = true;
-      return register(name, true).then(() => { err = ''; return true; }, e => { err = (e && e.message) || '시험 알림을 보내지 못했어요'; return err; }).then(r => { busy = false; return r; });
+      if (busy) return Promise.resolve('알림을 연결하는 중이에요. 잠시 뒤 다시 눌러 주세요');
+      return run(() => register(name, true, !!ls().dead)).then(r => {
+        if (r === true) (opt.waits || [5000, 7000]).reduce((p, ms) => p.then(done => done || new Promise(z => setTimeout(z, ms)).then(() => busy || look(name).then(x => {
+          if (x !== 'gone') return false;
+          drop(true); return run(() => register(name, true, true)).then(y => { if (fixed) fixed(y); return true; });
+        }, () => false))), Promise.resolve(false));
+        return r;
+      });
     },
     forget() { save(null); },
     err: () => err,
