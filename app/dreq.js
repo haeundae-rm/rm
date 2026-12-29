@@ -11,6 +11,11 @@
 // 12/29 부소장님: 버튼이 안 보인다는 분들이 있어서 고침
 //   · 낮에 바뀐 더티 수량 · 담당(sup/{날}/rows 의 '변경' 줄만 구독, 하루 30줄 안팎)까지 셈 — 예전엔 아침 배분 수량만 봐서 6→8실로 늘어도 6실에서 버튼이 꺼졌음
 //   · 요청할 수 없을 때도 버튼 자리는 늘 있고 이유를 적음 (배분 전 · 대상 아님 · 못 읽음). 내 방이 모두 끝났을 때만 없음
+// 12/30 소장님: 일부 선임 메이드 휴대폰에서 버튼이 안 된다고 함 → 눌러도 멈추거나 거절되던 틈 고침
+//   · 누를 때 읽기가 안 끝나면 '확인하는 중…'에서 영영 멈춤 → 10초 뒤 안내하고 다시 누를 수 있게
+//   · 2인 1조에서 내 배정이 없고 짝 배정만 있는 날: 보내는 이름에 내가 빠져 서버가 거절 → 늘 내 이름도 넣음
+//   · 지난 요청을 아직 못 받은 채 보내면 '첫 요청'으로 보내 거절 → 누를 때 지난 요청도 같이 읽음
+//   · 거절(permission-denied)이면 '인터넷 확인' 대신 새로 고침 · 관리자 안내
 export const COOL = 20 * 60e3, OPEN = '10:30', MAXR = 2;
 
 const num = v => { const n = typeof v === 'number' ? v : v instanceof Date ? v.getTime() : Date.parse(v); return isNaN(n) ? 0 : n; };
@@ -159,7 +164,8 @@ export function setupDreq(g) {
     if (busy) return; busy = true; g.update();
     try {
       const day = g.today();
-      const [sp, rows, rm, SA] = await Promise.all([S.get('sup/' + day), S.getQuery('sup/' + day + '/rows', []), S.getQuery('sup/' + day + '/rm', []).catch(() => []), loadSA()]);
+      const [sp, rows, rm, SA, rq] = await g.withTimeout(Promise.all([S.get('sup/' + day), S.getQuery('sup/' + day + '/rows', []), S.getQuery('sup/' + day + '/rm', []).catch(() => []), Promise.race([loadSA(), new Promise(z => setTimeout(() => z(null), 4000))]), S.get('sup/' + day + '/req/' + g.me())]), 10000, '읽기가 늦어요');
+      if (rq && (!reqDoc || (Number(rq.n) || 0) > (Number(reqDoc.n) || 0))) reqDoc = rq;   // 구독이 아직 못 받은 지난 요청
       const names = m.team && m.team.length ? m.team : [m.name];
       const lr = leftRooms(m), info = supMaids(sp, rows, rm, SA, day), j = judge(info, names, lr.length, nowHM());
       const s = state(m);
@@ -167,7 +173,7 @@ export function setupDreq(g) {
       const cand = lr.filter(x => !info.checks[x.room]).map(x => ({ room: x.room, due: x.due || '' }));
       const pre = cand.filter(x => x.due).sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, MAXR).map(x => x.room);
       dlg = { m, names, j, cand, pick: pre, err: '' };
-    } catch (e) { dlg = { m, err: '정비 지원 기록을 읽지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', j: { ok: false } }; }
+    } catch (e) { if (g.report) g.report('더티 요청 확인', (e && e.code || '') + ' ' + (e && e.message || e)); dlg = { m, err: '정비 지원 기록을 읽지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', j: { ok: false } }; }
     busy = false; g.update(); draw();
   }
   let saP = null;
@@ -205,13 +211,18 @@ export function setupDreq(g) {
     const me = g.me(), old = reqDoc && num(reqDoc.at) >= Date.parse(g.today() + 'T00:00:00+09:00') ? reqDoc : null;
     const s0 = d.m ? state(d.m) : { st: 'none' }, keepFirst = s0.st === 'wait' ? (s0.since || s0.at) : 0;   // 아직 안 왔는데 다시 알리면 처음 시각 유지
     const hist = old ? (old.hist || []).concat([num(old.at)]).slice(-19) : [];
-    const doc = { maid: me, names: d.names.slice(0, 2), ws: d.j.ws, rooms: d.pick.slice(0, MAXR), at: S.SERVER_TIME, n: old ? (Number(old.n) || 0) + 1 : 1, hist,
+    const doc = { maid: me, names: [me].concat(d.names.filter(x => x !== me)).slice(0, 2),   // 규칙: 보내는 사람이 names 에 꼭 있어야 함
+       ws: d.j.ws, rooms: d.pick.slice(0, MAXR), at: S.SERVER_TIME, n: old ? (Number(old.n) || 0) + 1 : 1, hist,
       why: d.j.why, left: d.j.left, R: d.j.R, dc: d.j.dc, uid: g.uid(), ver: g.ver };
     try {
       await g.withTimeout(S.set('sup/' + g.today() + '/req/' + me, doc), 10000, '저장이 늦어요');
       firstSet(keepFirst || Date.now());
       dlg = null; draw(); g.vibe(60); toast('🔔 ' + d.j.ws.join(', ') + ' 님에게 더티 요청을 보냈어요');
-    } catch (e) { d.sending = false; d.err = '보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; draw(); }
+    } catch (e) {
+      const no = e && /permission-denied/.test(e.code || '');
+      if (g.report) g.report('더티 요청', (e && e.code || '') + ' ' + (e && e.message || e));
+      d.sending = false; d.err = no ? '요청이 받아들여지지 않았어요. 앱을 닫았다가 다시 열어 눌러 주세요. 그래도 안 되면 관리자에게 말씀해 주세요.' : '보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; draw();
+    }
     g.update();
   }
 
