@@ -6,7 +6,7 @@ import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassw
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   doc, collection, onSnapshot, getDoc, getDocs, getDocFromServer, getCountFromServer, setDoc, deleteDoc, query, where, writeBatch,
-  serverTimestamp, Timestamp, waitForPendingWrites, connectFirestoreEmulator
+  serverTimestamp, Timestamp, waitForPendingWrites, connectFirestoreEmulator, terminate, clearIndexedDbPersistence
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 const CFG = {
@@ -31,7 +31,9 @@ const auth0 = JBR ? getAuth(base) : null;
 //   Firestore 안쪽이 꼬여 「INTERNAL ASSERTION FAILED (b815) … reading 'view'」 로 그 창의 저장이 전부 막혔음.
 //   이제 저장소는 먼저 연 창 하나만 쓰고, 뒤에 연 창은 저절로 메모리(창 안)에 보관하며 서버와 바로 주고받음 (Firestore 가 알아서 넘어감)
 let db;
-try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) }); }
+// 🩹 12/30 (heal.js): 보관함을 비워도 배정을 또 놓친 휴대폰은 그날만 보관함 없이(메모리) + 긴 연결 대신 짧게 묻는 방식으로. 허브 · 정비보고서는 해당 없음
+const MEM = 'rm_fs_mem', memDay = (() => { try { return !/\/hub\//.test(location.pathname) && localStorage.getItem(MEM) === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); } catch (e) { return false; } })();
+try { db = memDay ? initializeFirestore(app, { experimentalForceLongPolling: true }) : initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) }); }
 catch (e) { console.warn('오프라인 보관을 켜지 못했어요 (사생활 보호 모드 등)', e); db = initializeFirestore(app, {}); }
 // 시험용: 가짜 서버(에뮬레이터)에 붙기 — 시험 페이지가 window.__FS_EMU 를 넣었을 때만
 if (globalThis.__FS_EMU) { connectFirestoreEmulator(db, '127.0.0.1', globalThis.__FS_EMU.fs); connectAuthEmulator(auth, 'http://127.0.0.1:' + globalThis.__FS_EMU.auth, { disableWarnings: true }); if (auth0) connectAuthEmulator(auth0, 'http://127.0.0.1:' + globalThis.__FS_EMU.auth, { disableWarnings: true }); }
@@ -41,6 +43,21 @@ export const keep = { on: null };
 try { navigator.locks.request('fs-keep:' + app.name, { ifAvailable: true }, l => { keep.on = !!l; return l ? new Promise(() => {}) : null; }); } catch (e) { keep.on = true; }
 // 이 창에 쌓인 「아직 서버에 안 간」 저장이 전부 올라가면 끝나는 약속 (새로고침 전에 쌓인 것 포함 — 오프라인이면 연결될 때까지 기다림)
 export function waitPending() { return waitForPendingWrites(db); }
+
+// 🩹 배정 다시 확인 (heal.js): 실시간 연결 · 보관함을 안 거치고 서버에 직접 「이 문서가 있나」. 없으면 false, 못 물어보면 오류
+export async function restHas(path) {
+  const r = await fetch('https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/' + path.split('/').map(encodeURIComponent).join('/') + '?mask.fieldPaths=at', { headers: { Authorization: 'Bearer ' + await idToken() }, cache: 'no-store' });
+  if (r.status === 404) return false;
+  if (!r.ok) throw new Error('rest ' + r.status);
+  return true;
+}
+// 안 보낸 기록이 하나도 없으면 true (ms 안에 다 안 올라가면 false)
+export function settled(ms) { return Promise.race([waitForPendingWrites(db).then(() => true, () => false), new Promise(z => setTimeout(() => z(false), ms))]); }
+// 보관함 비우기 (다시 열기 직전에만). day 를 주면 그날은 보관함 없이 엶
+export async function reset(day) {
+  try { if (day) localStorage.setItem(MEM, day); } catch (e) {}
+  await terminate(db); await clearIndexedDbPersistence(db).catch(e => console.warn('보관함 비우기', e));
+}
 
 export const SERVER_TIME = { __server: 1 };
 export const kind = 'firebase';
