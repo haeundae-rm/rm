@@ -61,6 +61,8 @@ self.addEventListener('push', e => {
   try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j || {}; } catch (_) { try { d = { body: e.data ? e.data.text() : '' }; } catch (__) {} }
   e.waitUntil((async () => {
     let quiet = false;
+    // 12/30 받은 표시: 서버가 붙인 번호(sid)를 휴대폰에 적어 둠 → 앱(push.js)이 서버 「보낸 목록」과 견줘 못 받은 것을 찾음
+    if (d.sid) try { const c = await caches.open('rm-push'); await c.put(new URL('__got/' + d.sid, self.registration.scope).href, new Response('1')); const k = await c.keys(); await Promise.all(k.slice(0, -40).map(x => c.delete(x))); } catch (_) {}
     if (d.tag !== 'rm-test') {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       if (all.some(c => c.visibilityState === 'visible' && new URL(c.url).pathname.indexOf(SCOPE) === 0)) { if (!APPLE) return; quiet = true; }
