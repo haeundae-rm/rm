@@ -2,21 +2,21 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.30-5';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.30-5';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.30-5';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.30-6';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.30-6';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.30-6';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2026.12.30-5';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.30-5';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.30-5';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.30-5';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.30-5';
-import { setupClock } from './clockui.js?v=2026.12.30-5';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2026.12.30-5';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2026.12.30-5';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.30-5';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2026.12.30-6';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2026.12.30-6';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.30-6';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.30-6';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.30-6';
+import { setupClock } from './clockui.js?v=2026.12.30-6';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2026.12.30-6';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2026.12.30-6';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.30-6';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.30-5';
+const APP_VER = '2026.12.30-6';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -675,6 +675,15 @@ function lunchDlg() {
     ((meals.notes || []).length ? '<p class="hint" style="font-size:13px">' + meals.notes.map(esc).join('<br>') + '</p>' : '') + '<div class="acts"><button data-x="1">닫기</button></div>';
 }
 let offOpen = null;   // 제외된 객실 펼침 (null = 기본: 메이드 접힘 · 관리자 펼침)
+// 📱 메이드 화면으로 보기 (2026-12-30 소장님): 그 메이드 휴대폰 화면 그대로 · 보기 전용 (maidview.js + ../view/). 파일은 누를 때만 받음
+let MV = null;
+function mvBtn(n) { return '<button class="ghost mvgo" data-mview="' + esc(n) + '">📱 메이드 화면으로 보기</button>'; }
+function openMaidView(name) {
+  const list = pickList(), has = {}; list.forEach(p => { has[p.pick] = 1; if (mateOf(p.pick)) has[mateOf(p.pick)] = 1; });
+  const rest = []; devices.map(d => d.name).filter(Boolean).sort().forEach(n => { if (!has[n]) { has[n] = 1; if (mateOf(n)) has[mateOf(n)] = 1; rest.push(n); } });   // 2인 1조는 한 줄
+  import(new URL('maidview.js?v=' + APP_VER, import.meta.url).href).then(m => { MV = m; if (!m.open({ list, rest, name, ver: APP_VER, esc })) toast('아직 볼 수 있는 메이드가 없어요'); })
+    .catch(e => { console.warn('메이드 화면 보기', e); toast('화면을 못 불러왔어요. 인터넷을 확인해 주세요'); });
+}
 function renderMaid(m, asAdmin) {
   const d = doneCount(m), t = totalUnits(m), rem = t - d;
   shownM = m;
@@ -688,7 +697,7 @@ function renderMaid(m, asAdmin) {
   let html = asAdmin ? '' : bands() + CK.band(clkInfo(m, allDone)) + DR.band(m) + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
   // 🛏 더티 요청은 출근 줄 바로 아래 (12/29: 키 · 설치 · 환기 안내에 밀려 첫 화면 밖으로 내려가던 것)
   if (!asAdmin) html += prioBand(m) + lateBand(m) + xwnBand(m);
-  html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span></div>' : '';
+  html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span>' + mvBtn(m.name) + '</div>' : '';
   const tile = (cls, n, lbl, jump) => (jump ? '<button class="stat ' + cls + '" data-jump="' + esc(jump) + '">' : '<div class="stat ' + cls + '">') + '<b>' + n + '</b><span>' + lbl + '</span>' + (jump ? '</button>' : '</div>');
   const isTeam = !!(m.team && m.team.length > 1), teamName = isTeam ? m.team.join(' · ') : m.name;
   html += '<section class="sum' + (allDone ? ' alldone' : '') + '"><div class="who">' + (m.team ? '<span class="teamb">2인 1조' + (m.mateOff ? ' · ' + esc(shortName(m.mateOff)) + ' 휴무' : '') + '</span>' : '') + esc(m.floors) + ' · 오늘 객실 ' + t + '실' +
@@ -955,7 +964,7 @@ function renderAdmin() {
     '<nav class="atabs">' + admTabs().map(t => '<button data-atab="' + t[0] + '" aria-pressed="' + (admTab === t[0]) + '">' + t[1] + (badge[t[0]] ? '<i>' + badge[t[0]] + '</i>' : '') + '</button>').join('') + '</nav>';
   if (admTab === 'today') {
     html += '<div class="adt"><div class="kpis"><div class="kpi"><b>' + done + '<small style="font-size:14px">/' + all + '</small></b><span>완료 객실</span></div><div class="kpi"><b>' + dueRows.length + '</b><span>시간 정해진 미완료</span></div><div class="kpi"><b>' + issues.length + '</b><span>메모 남긴 객실</span></div></div>';
-    html += '<div class="mghead"><p class="sec" style="margin:0">메이드별 진행 (' + data.maids.length + '명)</p><div class="mgsort">' + [['order', '배정순'], ['low', '진행 낮은 순'], ['floor', '층별']].map(o => '<button data-mgsort="' + o[0] + '" aria-pressed="' + (mgSort === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>';
+    html += '<div class="mghead"><p class="sec" style="margin:0">메이드별 진행 (' + data.maids.length + '명)</p>' + mvBtn('') + '<div class="mgsort">' + [['order', '배정순'], ['low', '진행 낮은 순'], ['floor', '층별']].map(o => '<button data-mgsort="' + o[0] + '" aria-pressed="' + (mgSort === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>';
   html += '<div class="mgrid">' + sortedMaids().map(m => {
     const d = doneCount(m), t = totalUnits(m), ic = m.rooms.filter(x => { const r = recOf(m.name, x.room); return r && r.memo; }).length;
     return '<button class="mg' + (d === t ? ' full' : '') + (ic ? ' memo' : '') + '" data-view="' + esc(m.name) + '"><b>' + esc(m.name) + (mateOf(m.name) ? ' <span class="teamb" title="2인 1조 · ' + esc(mateOf(m.name)) + '">조</span>' : '') + '</b><div class="bar"><i style="width:' + (t ? d / t * 100 : 0) + '%"></i></div><small><span>' + d + '/' + t + '</span>' + (ic ? '<span class="mm"><i> · </i>메모 ' + ic + '</span>' : '') + '</small></button>';
@@ -1249,6 +1258,7 @@ function pushChkHtml() {
   return h + '<div class="acts">' + (again ? '<button class="go" data-pushagain="1">다시 시험하기</button>' : '') + '<button data-x="1">닫기</button></div>';
 }
 function notifClick() {
+  if (S.kind === 'view') { toast('알림 점검은 메이드 휴대폰에서만 돼요'); return; }   // 📱 메이드 화면으로 보기
   const st = notifState();
   if (st === 'granted') { notifTest(); return; }
   if (st === 'default') { try { Notification.requestPermission().then(p => { render(); if (p === 'granted') notifTest(); else if (p === 'denied') { dlg = { kind: 'notifguide' }; drawDlg(); } }); } catch (e) { dlg = { kind: 'notifguide' }; drawDlg(); } return; }
@@ -1405,6 +1415,7 @@ let armed = false;
 function arm() { if (HUB) return; if (!armed) { try { history.pushState({ rm: 1 }, ''); armed = true; } catch (e) {} } }
 window.addEventListener('popstate', () => {   // 휴대폰 뒤로가기: 앱 안에서만 처리
   armed = false; arm();
+  if (MV && MV.close()) return;   // 📱 메이드 화면 보기 창부터 닫음
   if (dlg) { if ((dlg.kind === 'notice' && dlg.must) || dlg.kind === 'bdayfx') return; if (!busy) closeDlg(); return; }
   if (isAdm && viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); return; }
   toast('나가실 땐 휴대폰 홈 버튼(○)을 눌러 주세요');
@@ -1424,6 +1435,7 @@ document.addEventListener('click', e => {
   if (at('[data-floors]')) { dlg = { kind: 'floors' }; drawDlg(); const r = document.querySelector('.flpanel .flr.me'); if (r) r.scrollIntoView({ block: 'center' }); return; }   // 내 줄이 보이게
   if (at('[data-admin-in]')) { dlg = { kind: 'login', who: 0, pw: '' }; drawDlg(); return; }
   if (at('[data-admin-off]')) { S.signOut(); return; }
+  const mv = at('[data-mview]'); if (mv && isAdm) { openMaidView(mv.getAttribute('data-mview')); return; }
   if (at('[data-staffopen]') && isAdm) { openStaff(); return; }
   const atb = at('[data-atab]'); if (atb && isAdm) { admTab = atb.getAttribute('data-atab'); try { localStorage.setItem('rm_admtab', admTab); } catch (e) {} viewMaid = null; render(); window.scrollTo(0, 0); return; }
   const mgs = at('[data-mgsort]'); if (mgs && isAdm) { mgSort = mgs.getAttribute('data-mgsort'); render(); return; }
@@ -1842,7 +1854,7 @@ window.addEventListener('online', update); window.addEventListener('offline', up
 // 안 바꾸는 때: 창(dlg) 열림 · 작업 중(busy) · 저장 대기 · 정비보고서 연결 창(?link — 폴더 허락이 풀릴 수 있음)
 window.AutoReload.start({
   key: 'rm', cur: APP_VER, url: new URL('version.json', import.meta.url).href,
-  safe: () => !LINK && !dlg && !busy && pendingCount() === 0,
+  safe: () => !LINK && !document.getElementById('mview') && !dlg && !busy && pendingCount() === 0,
   onNew: v => { if (v !== newVer) { newVer = v; update(); } }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (user && seoulDate() !== today) start(); } });
