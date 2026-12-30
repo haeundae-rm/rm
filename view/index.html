@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>메이드 화면으로 보기</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<!-- 📱 메이드 화면으로 보기 (2026-12-30): 관리자 화면(app/maidview.js)이 휴대폰 크기 창으로 띄움. 주소 끝 #이름 = 그분 화면
+     화면 파일은 메이드가 쓰는 app.js · style.css 그대로, 저장소만 ./store.js(읽기만)로 바꿔 끼움. 아래 <body> 는 바깥 index.html(메이드 주소)과 같게 둘 것 (test/view_test.mjs 가 확인) -->
+<script>
+  if (window.parent === window) location.replace('../app/');   // 보기 전용 띠가 없는 채로 따로 열리지 않게
+  // 이 창이 관리자 기기의 기록(소리 · 확인함 · 알림 등록)을 읽거나 바꾸지 않게 가짜로
+  (function () {
+    function box() { var m = new Map(); return { getItem: function (k) { k = String(k); return m.has(k) ? m.get(k) : null; }, setItem: function (k, v) { m.set(String(k), String(v)); }, removeItem: function (k) { m.delete(String(k)); }, clear: function () { m.clear(); }, key: function (i) { return Array.from(m.keys())[i] || null; }, get length() { return m.size; } }; }
+    function def(o, k, v) { Object.defineProperty(o, k, { configurable: true, value: v }); }
+    def(window, 'localStorage', box()); def(window, 'sessionStorage', box());
+    window.__viewPerm = 'default';
+    function N() {} Object.defineProperty(N, 'permission', { get: function () { return window.__viewPerm; } }); N.requestPermission = function () { return Promise.resolve(window.__viewPerm); };
+    def(window, 'Notification', N);
+    def(navigator, 'serviceWorker', { ready: new Promise(function () {}), register: function () { return Promise.resolve(); }, addEventListener: function () {} });
+    def(navigator, 'vibrate', function () { return false; });
+    history.pushState = function () {};   // 뒤로가기는 관리자 화면이 받아 창을 닫음
+    window.AutoReload = { start: function () {} };   // 새 버전은 관리자 화면이 챙김
+    // 열자마자 우선정비 · 퇴실 소리가 울리지 않게, 이 창을 한 번 누른 뒤부터만 소리
+    var a = window.AudioContext, w = window.webkitAudioContext; window.AudioContext = window.webkitAudioContext = undefined;
+    addEventListener('pointerdown', function () { window.AudioContext = a; window.webkitAudioContext = w; }, { once: true, capture: true });
+  })();
+</script>
+<script type="importmap">{ "imports": { "../app/store.js": "./store.js?v=2026.12.30-6" } }</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700;900&family=Inter:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../app/style.css?v=2026.12.30-6">
+<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row"><h1>룸메이드 정비 레포트</h1><span class="date" id="date">불러오는 중</span></div>
+  <div id="bar"></div>
+  <div class="sync" id="sync"></div>
+</header>
+<main id="main"><div class="notice"><strong>오늘 배정을 불러오고 있어요.</strong></div></main>
+<div id="sheet"></div>
+<noscript><div class="notice">이 앱은 자바스크립트가 켜져 있어야 해요.</div></noscript>
+<script type="module" src="../app/app.js?v=2026.12.30-6"></script>
+<script>
+  setTimeout(function(){ var m = document.getElementById('main'); if (m && /불러오고 있어요/.test(m.textContent) && !window.__rm) m.innerHTML = '<div class="notice"><strong>앱을 여는 데 오래 걸려요.</strong><br>인터넷 연결을 확인하고 앱을 닫았다가 다시 열어 주세요.</div>'; }, 15000);
+</script>
+</body>
+</html>

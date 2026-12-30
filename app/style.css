@@ -1014,3 +1014,5 @@ body.adm .top .wx,body.adm .top .wx small{color:#fff}
   .adt-side .card>.list{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;padding-right:8px;margin-right:-8px}
 }
 .list .r span.tag{color:#fff}   /* 단체 이름이 빨간 바탕에 회색 글자로 묻히던 것 */
+/* 📱 메이드 화면으로 보기 단추 (12/30, 관리자) */
+.mvgo{min-height:38px;border-color:var(--navy);color:var(--navy);white-space:nowrap}.mghead .mvgo{margin-right:auto}
