@@ -2,20 +2,20 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.30-2';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.30-2';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.30-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.30-3';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.30-3';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.30-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2026.12.30-2';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.30-2';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.30-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.30-2';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.30-2';
-import { setupClock } from './clockui.js?v=2026.12.30-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.30-2';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.30-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2026.12.30-3';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2026.12.30-3';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.30-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.30-3';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.30-3';
+import { setupClock } from './clockui.js?v=2026.12.30-3';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupPush } from './push.js?v=2026.12.30-3';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.30-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.30-2';
+const APP_VER = '2026.12.30-3';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -586,7 +586,7 @@ function prioCheck() {
   if (soundOn()) try { [0, 0.4].forEach(t => { tone(660, t, 0.2, 'triangle', 0.2); tone(990, t + 0.15, 0.25, 'triangle', 0.16); }); } catch (e) {}
   vibe([300, 120, 300]);
   say('🟠 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟠 ' + (chg.length ? '우선정비 시간 변경' : '우선정비'), { body: msg, tag: 'prio-' + rooms, renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟠 ' + (chg.length ? '우선정비 시간 변경' : '우선정비'), { body: msg, tag: 'prio-' + rooms, renotify: true, vibrate: [300, 120, 300], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 // ---------- 🟣 늦은 퇴실 (11/27)
@@ -622,7 +622,7 @@ function xwnCheck() {
   if (soundOn()) try { [0, 0.5].forEach(t => { tone(784, t, 0.22, 'sine', 0.22); tone(1175, t + 0.18, 0.3, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400]);
   say('🟢 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 // 퇴실 순간: 소리 · 진동 · (허락했으면) 휴대폰 알림. 한 방 한 번만 (이 휴대폰에 표시)
@@ -635,7 +635,7 @@ function lateCheck() {
   if (soundOn()) try { [0, 0.5, 1.0].forEach(t => { tone(880, t, 0.22, 'sine', 0.22); tone(1320, t + 0.18, 0.28, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400, 150, 700]);
   say('🔔 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 function ventKey() { return 'rm_vent_' + today; }
@@ -1199,13 +1199,38 @@ function notifBtn() {
 }
 function notifTest() {
   // 12/18: 등록된 메이드 휴대폰이면 서버에서 진짜 푸시를 보냄 (앱을 꺼 둬도 오는 길 그대로 확인). 안 되면 예전처럼 이 휴대폰이 직접
-  const local = () => { try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {} };
+  const local = () => { try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {} };
   if (isAdm || !me || devState !== 'ok') { local(); toast('시험 알림을 보냈어요. 휴대폰 위에 떴는지 봐 주세요.'); return; }
-  toast('서버에 시험 알림을 부탁하는 중…');
-  PS.test(me, y => toast(y === true ? '끊겨 있던 알림을 새로 연결했어요. 시험 알림을 다시 보냈어요.' : '알림을 다시 연결하지 못했어요 (' + y + ')')).then(r => {
-    if (r === true) toast('서버에서 시험 알림을 보냈어요. 10초 안에 휴대폰 위에 뜨면 앱을 꺼 둬도 알림이 와요.');
-    else { local(); toast('서버 알림 등록이 안 됐어요 (' + r + '). 앱을 켜 둘 때만 알림이 와요.'); }
-  });
+  pushCheck(false);
+}
+// 🔎 알림 점검 창 (12/30 소장님: 「켜짐」인데 눌러도 반응이 없고 알림도 안 옴) — 잠깐 뜨는 띠 대신 어디서 막혔는지 큰 창으로
+//   ① 휴대폰 허용 ② 서버 연결 ③ 서버가 보낸 알림이 이 휴대폰에 도착 (sw 가 알려 주거나 알림 목록에 있으면) → 25초 안에 안 오면 휴대폰 설정 안내
+const PUSH_WAIT = 25e3;
+let pushGot = null;
+if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.rmTest && pushGot) pushGot(); });
+async function pushCheck(force) {
+  const d = dlg = { kind: 'pushchk', srv: 'wait', got: 'wait', err: '' }, draw = () => { if (dlg === d) drawDlg(); };
+  draw();
+  let reg = null, sent = 0;
+  const list = async () => { try { return reg ? await reg.getNotifications({ tag: 'rm-test' }) : []; } catch (e) { return []; } };
+  pushGot = () => { if (d.srv === 'ok' && d.got !== 'ok') { d.got = 'ok'; draw(); } else if (d.srv === 'wait') d.early = 1; };
+  try { reg = await Promise.race([navigator.serviceWorker.ready, new Promise(z => setTimeout(() => z(null), 5000))]); } catch (e) {}
+  (await list()).forEach(n => n.close());   // 지난 시험 알림은 치우고 새로 온 것만 봄
+  const r = await PS.test(me, y => { if (y === true) sent = Date.now(); else { d.srv = 'bad'; d.err = y; draw(); } }, force);
+  if (r !== true) { d.srv = 'bad'; d.err = r; draw(); return; }
+  d.srv = 'ok'; if (d.early) d.got = 'ok'; sent = Date.now(); draw();
+  while (d.got === 'wait' && d.srv === 'ok' && Date.now() - sent < PUSH_WAIT) { await new Promise(z => setTimeout(z, 1000)); if ((await list()).length) pushGot(); }
+  if (d.got === 'wait' && d.srv === 'ok') { d.got = 'bad'; report('알림 시험', '서버는 보냈는데 25초 안에 휴대폰에 안 옴'); draw(); }
+}
+function pushChkHtml() {
+  const d = dlg, ic = { ok: '✅', wait: '⏳', bad: '❌' }, li = (k, t) => '<li><i>' + ic[k] + '</i><span>' + t + '</span></li>';
+  const steps = L => '<ol class="isteps">' + L.map(t => '<li><span style="flex:1;min-width:0">' + t + '</span></li>').join('') + '</ol>';
+  let h = '<h3>알림 점검</h3><ul class="pchk">' + li('ok', '휴대폰에서 알림 허용') + li(d.srv, d.srv === 'ok' ? '서버와 연결됨' : d.srv === 'bad' ? '서버와 연결 안 됨<br><small>' + esc(d.err) + '</small>' : '서버와 연결하는 중…') +
+    (d.srv === 'bad' ? '' : li(d.got, d.got === 'ok' ? '시험 알림이 휴대폰에 도착' : d.got === 'bad' ? '시험 알림이 휴대폰에 안 옴' : '시험 알림 기다리는 중… <small>(25초까지)</small>')) + '</ul>';
+  if (d.got === 'ok') h += '<p><b>휴대폰 위에 「🔔 시험 알림」이 보이면 끝이에요.</b> 안 보이거나 소리가 없으면 휴대폰 설정이 가리고 있어요.</p>' + (OS === 'ios' ? '' : steps(['위에서 내리는 메뉴 → <b class="em">방해 금지</b> 끄기', '휴대폰 <b>설정</b> → <b>알림</b> → <b>앱 알림</b> → <b>정비 레포트</b>와 <b>크롬</b>(또는 삼성 인터넷) <b class="em">켜기</b>']));
+  else if (d.got === 'bad') h += '<p><b>서버는 보냈는데 휴대폰이 받지 못했어요.</b> 아래를 해 보세요.</p>' + steps(OS === 'ios' ? ['와이파이나 데이터가 되는지 보기', '아래 <b class="em">다시 시험하기</b> 누르기'] : ['아래 <b class="em">다시 시험하기</b> 누르기', '그래도 안 오면 휴대폰 <b>설정</b> → <b>배터리</b> → <b>절전 앱</b> 목록에서 <b>정비 레포트</b>와 <b>크롬</b>(또는 삼성 인터넷) <b class="em">빼기</b>', '휴대폰을 <b>껐다 켜기</b>']);
+  const again = d.got === 'bad' || d.srv === 'bad';
+  return h + '<div class="acts">' + (again ? '<button class="go" data-pushagain="1">다시 시험하기</button>' : '') + '<button data-x="1">닫기</button></div>';
 }
 function notifClick() {
   const st = notifState();
@@ -1285,6 +1310,7 @@ function drawDlg() {
         : '<div class="ackbar"><button class="big" data-act="ack" style="background:var(--navy)">확인했어요</button>' + (dlg.must ? '' : '<div class="acts"><button data-x="1">나중에</button></div>') + '</div>');
   }
   else if (k === 'notifguide') body = notifGuideHtml();
+  else if (k === 'pushchk') body = pushChkHtml();
   else if (k === 'lunch') body = lunchDlg();
   else if (k === 'floors') { body = FL.sheet(floorsDoc, me, esc); cls = 'panel flpanel'; }
   else if (k === 'nlist') {
@@ -1433,6 +1459,7 @@ document.addEventListener('pointerdown', e => { downOnScrim = !!(e.target && e.t
 function onSheet(t, at) {
   if (busy) return;
   if (t.getAttribute('data-x') === '1') { if (t.classList.contains('scrim') && !downOnScrim) return; closeDlg(); return; }
+  if (at('[data-pushagain]')) { pushCheck(true); return; }   // 🔎 알림 점검 창
   if (!isAdm && me && CK.click(at, clkLast)) return;   // 🕘 출퇴근 창
   const wh = at('[data-who]'); if (wh && dlg && dlg.kind === 'login') { const pw = $('#apw'); dlg.pw = pw ? pw.value : ''; dlg.who = Number(wh.getAttribute('data-who')); drawDlg(); return; }
   const ud = at('[data-update]'); if (ud && dlg && dlg.kind === 'upload') { dlg.date = ud.getAttribute('data-update'); if (dlg.buf) upBuild(); else drawDlg(); return; }

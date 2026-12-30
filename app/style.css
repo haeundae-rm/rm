@@ -86,7 +86,7 @@ main{padding:16px 16px 56px;max-width:760px;margin:0 auto;display:flex;flex-dire
 @keyframes thud{0%,45%{transform:none}55%{transform:translateY(2px)}70%{transform:translate(-1px,-1px)}85%{transform:translate(1px,0)}100%{transform:none}}
 .bump{display:inline-block;animation:bump .45s ease-out}
 @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
-.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--stamp);color:#fff;font:800 17px var(--f-body);padding:14px 22px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:40;animation:toast 2.6s ease forwards;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--stamp);color:#fff;font:800 17px var(--f-body);padding:14px 22px;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:40;animation:toast 2.6s ease forwards;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;word-break:keep-all}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,20px)}12%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:39;overflow:hidden}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.7s ease-in forwards}
@@ -133,6 +133,9 @@ main{padding:16px 16px 56px;max-width:760px;margin:0 auto;display:flex;flex-dire
 .isteps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.5}
 .isteps li::before{content:counter(s);flex:0 0 34px;height:34px;border-radius:50%;background:var(--navy,#1D3A6E);color:#fff;font:800 17px/34px var(--f-body);text-align:center}
 .isteps li small{display:block;font-size:14px;color:var(--muted)}
+.pchk{margin:0 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:17px}
+.pchk li{display:flex;gap:10px;align-items:baseline}
+.pchk i{font-style:normal;flex:0 0 26px;text-align:center}
 .isteps .em{color:var(--warn-red,#C62828)}
 .inst{display:flex;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
 .inst b{display:block;font-size:15px}
