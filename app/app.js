@@ -2,20 +2,21 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.30-4';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.30-4';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.30-4';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.30-5';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.30-5';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.30-5';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2026.12.30-4';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.30-4';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.30-4';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.30-4';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.30-4';
-import { setupClock } from './clockui.js?v=2026.12.30-4';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupPush } from './push.js?v=2026.12.30-4';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.30-4';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2026.12.30-5';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2026.12.30-5';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.30-5';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.30-5';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.30-5';
+import { setupClock } from './clockui.js?v=2026.12.30-5';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2026.12.30-5';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2026.12.30-5';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.30-5';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.30-4';
+const APP_VER = '2026.12.30-5';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -368,7 +369,7 @@ function loadPastAcksAdmin() {
 }
 
 let rT = 0;
-function update() { if (rT) return; rT = requestAnimationFrame(() => { rT = 0; compute(); render(); closeAckedPopup(); maybePopup(); lateCheck(); prioCheck(); xwnCheck(); if (!isAdm && me && devState === 'ok') PS.sync(me); }); }
+function update() { if (rT) return; rT = requestAnimationFrame(() => { rT = 0; compute(); render(); closeAckedPopup(); maybePopup(); lateCheck(); prioCheck(); xwnCheck(); if (!isAdm && me && devState === 'ok') PS.sync(me); if (!dlg && !busy) HL.tick(today, missing()); }); }
 // 늦게 들어온 확인 기록으로 이미 확인한 공지가 떠 있으면 닫음
 function closeAckedPopup() { if (dlg && dlg.kind === 'notice' && dlg.must && me && !isAdm && acked(dlg.n, me)) { seenPopup[dlg.n.id] = 1; dlg = null; drawDlg(); } }
 function compute() {
@@ -396,6 +397,15 @@ function offline() { return !navigator.onLine || (dayCache && cacheSince && Date
 // =====================================================================
 const vibe = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 const PS = setupPush(S, { onErr: m => report('알림 연결', m), onChange: () => { if (!isAdm) update(); } });   // 🔔 서버 푸시: 알림 허용된 휴대폰은 저절로 등록 (push_rm/{uid})
+// 🩹 배정이 비어 보이면 서버에 직접 다시 확인 (heal.js)
+const HL = setupHeal(S, { report: (w, m) => report(w, m), cache: () => dayCache, done: () => update(), still: p => missing().indexOf(p) >= 0,
+  serverDay: async () => { const r = await fetch(new URL('version.json', import.meta.url).href + '?d=' + Date.now(), { cache: 'no-store' }), d = Date.parse(r.headers.get('date') || ''); return d ? seoulDate(d) : ''; },
+  reload: () => { const u = new URL(location.href); u.searchParams.set('r', 'h' + Date.now()); location.replace(u.href); } });
+function missing() {   // 지금 비어 있는 배정 문서 (하루 문서 · 명단에 있는데 내 배정이 없을 때 내 배정)
+  if (isAdm || !user || devState === 'wait' || S.kind === 'demo') return [];
+  if (!dayDoc) return ['days/' + today];
+  return me && myPlan === null && (dayDoc.maids || []).indexOf(me) >= 0 ? ['days/' + today + '/plans/' + me] : [];
+}
 const DR = setupDreq({ S, esc, toast: m => toast(m), update: () => update(), vibe: ms => vibe(ms), withTimeout: (p, ms, m) => withTimeout(p, ms, m), report: (w, m) => report(w, m),
   today: () => today, me: () => me, uid: () => user && user.uid, ver: APP_VER, isDirty: r => isDirty(r), done: (m, x) => !!recOf(recWho(m, x), x.room) });
 // 🕘 출퇴근 (2026-12-09): 화면 · 창 · 누르기는 clockui.js, 셈은 clock.js (허브 출퇴근 이력과 같이 씀)
@@ -462,6 +472,11 @@ function bands() {
 let pendSince = 0;
 function pendLong() { const n = pendingCount(); if (!n) { pendSince = 0; return false; } if (!pendSince) pendSince = Date.now(); return Date.now() - pendSince > 3000; }
 
+// 12/30: 배정이 비어 보이는 이유가 휴대폰 쪽이면(날짜가 다름 · 서버와 연결 안 됨) 「준비 중」 대신 그 이유를
+function connHtml() {
+  if (HL.badDay()) return '<div class="notice"><strong>휴대폰 날짜가 오늘과 달라요.</strong><br>휴대폰은 ' + esc(labelOf(today)) + ', 실제는 ' + esc(labelOf(HL.badDay())) + '이에요.<br>휴대폰 <b>설정 → 날짜 및 시간 → 자동 설정</b>을 켜고 앱을 다시 열어 주세요.</div>';
+  return dayCache ? '<div class="notice"><strong>오늘 배정을 아직 못 받아 왔어요.</strong><br>휴대폰이 서버와 연결되면 객실이 자동으로 나타나요.<br>1분이 지나도 그대로면 와이파이를 껐다 켜고 앱을 닫았다 다시 열어 주세요.</div>' : '';
+}
 function render() {
   drawSync();
   if (!user || (!isAdm && devState === 'wait') || dayDoc === undefined) { $('#main').innerHTML = '<div class="notice"><strong>오늘 배정을 불러오고 있어요.</strong></div>'; return; }
@@ -478,12 +493,12 @@ function render() {
   } else if (!me) { $('#bar').innerHTML = ''; renderPicker(); }
   else if (data.noPlan) {
     $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + OFF.btn() + notifBtn() + sndBtn() + '</div>';
-    $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + (connHtml() || '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>') + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   } else {
     const m = data.maids[0] || null;
     $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + OFF.btn() + notifBtn() + sndBtn() + '</div>';
     if (m) renderMaid(m, false);
-    else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>' + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + (connHtml() || '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>') + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   }
   if (isAdm || !me || data.noPlan || !data.maids[0]) keyGate(false);
   try { MW.inject(); } catch (e) { console.warn('내 근무 버튼', e); }
@@ -509,6 +524,7 @@ function pickList() {
   return out;
 }
 function renderPicker() {
+  { const c = connHtml(); if (c && (HL.badDay() || data.noPlan)) { $('#main').innerHTML = bands() + instHtml() + c + '<button class="adminin" data-admin-in="1">관리자로 보기</button>'; return; } }
   if (data.noPlan || !data.maids.length) { $('#main').innerHTML = bands() + instHtml() + '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정이 올라오면 이름을 고를 수 있어요.</div><button class="adminin" data-admin-in="1">관리자로 보기</button>'; return; }
   $('#main').innerHTML = bands() + instHtml() + '<section class="pick"><h2>본인 이름을 골라 주세요</h2><p><b style="color:var(--ink)">꼭 본인 이름</b>을 눌러 주세요. 한 번 고르면 다음부터는 바로 본인 화면으로 열려요.</p>' +
     '<div class="names">' + pickList().map(p => '<button data-pick="' + esc(p.pick) + '" data-label="' + esc(p.label) + '"' + (p.team ? ' class="teampick"' : '') + '>' + esc(p.label) + (p.team ? '<small>2인 1조</small>' : '') + '</button>').join('') + '</div>' +
@@ -1818,8 +1834,9 @@ window.addEventListener('unhandledrejection', e => report('화면', 'promise: ' 
 setInterval(() => {
   if (user && seoulDate() !== today) { start(); return; }
   if (!dlg) render(); else drawSync();
+  if (!dlg && !busy) HL.tick(today, missing());
 }, 30000);
-setInterval(() => { if (pendingCount() || dayCache) render(); }, 3000);
+setInterval(() => { if (pendingCount() || dayCache) render(); if (user && !dlg && !busy) HL.tick(today, missing()); }, 3000);
 window.addEventListener('online', update); window.addEventListener('offline', update);
 // 새 버전 (11/26): 띠만 보여 주던 것 → 쉬는 순간 자동으로 새로 고침 (autoreload.js). 띠 · '새로 고침' 버튼은 그대로
 // 안 바꾸는 때: 창(dlg) 열림 · 작업 중(busy) · 저장 대기 · 정비보고서 연결 창(?link — 폴더 허락이 풀릴 수 있음)
