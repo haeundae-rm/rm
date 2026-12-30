@@ -586,7 +586,7 @@ function prioCheck() {
   if (soundOn()) try { [0, 0.4].forEach(t => { tone(660, t, 0.2, 'triangle', 0.2); tone(990, t + 0.15, 0.25, 'triangle', 0.16); }); } catch (e) {}
   vibe([300, 120, 300]);
   say('🟠 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟠 ' + (chg.length ? '우선정비 시간 변경' : '우선정비'), { body: msg, tag: 'prio-' + rooms, renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟠 ' + (chg.length ? '우선정비 시간 변경' : '우선정비'), { body: msg, tag: 'prio-' + rooms, renotify: true, vibrate: [300, 120, 300], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 // ---------- 🟣 늦은 퇴실 (11/27)
@@ -622,7 +622,7 @@ function xwnCheck() {
   if (soundOn()) try { [0, 0.5].forEach(t => { tone(784, t, 0.22, 'sine', 0.22); tone(1175, t + 0.18, 0.3, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400]);
   say('🟢 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🟢 ' + rooms + '호 퇴실', { body: '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + rooms, renotify: true, vibrate: [400, 150, 400], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 // 퇴실 순간: 소리 · 진동 · (허락했으면) 휴대폰 알림. 한 방 한 번만 (이 휴대폰에 표시)
@@ -635,7 +635,7 @@ function lateCheck() {
   if (soundOn()) try { [0, 0.5, 1.0].forEach(t => { tone(880, t, 0.22, 'sine', 0.22); tone(1320, t + 0.18, 0.28, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400, 150, 700]);
   say('🔔 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 function ventKey() { return 'rm_vent_' + today; }
@@ -1199,7 +1199,7 @@ function notifBtn() {
 }
 function notifTest() {
   // 12/18: 등록된 메이드 휴대폰이면 서버에서 진짜 푸시를 보냄 (앱을 꺼 둬도 오는 길 그대로 확인). 안 되면 예전처럼 이 휴대폰이 직접
-  const local = () => { try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: '../icon-192.png' })).catch(() => {}); } catch (e) {} };
+  const local = () => { try { navigator.serviceWorker.ready.then(r => r.showNotification('🔔 시험 알림', { body: '퇴실 알림이 이렇게 와요. 잘 보이면 준비 끝!', tag: 'xwn-test', renotify: true, vibrate: [300, 120, 300], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {} };
   if (isAdm || !me || devState !== 'ok') { local(); toast('시험 알림을 보냈어요. 휴대폰 위에 떴는지 봐 주세요.'); return; }
   pushCheck(false);
 }

@@ -5,7 +5,8 @@
 // - version.json(새 버전 확인)과 Firestore 자료는 건드리지 않음 (자료는 Firestore 가 휴대폰에 따로 보관)
 const CACHE = 'rm-shell-v1';
 const WAIT = 4000;
-const SCOPE = new URL(self.registration.scope).pathname;
+const SCOPE = new URL(self.registration.scope).pathname;   // /rm/ (밖의 sw.js 가 이 파일을 불러 씀) 또는 /rm/app/
+const ICON = SCOPE.replace(/app\/$/, '') + 'icon-192.png';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const keys = await caches.keys();
@@ -66,7 +67,7 @@ self.addEventListener('push', e => {
     }
     await self.registration.showNotification(d.title || '🔔 정비 레포트', {
       body: d.body || '앱을 열어 확인해 주세요', tag: d.tag || 'rm', renotify: !quiet, silent: quiet, requireInteraction: !quiet && /^(xwn|late|prio)-/.test(d.tag || ''),
-      icon: '../icon-192.png', badge: '../icon-192.png', vibrate: quiet ? undefined : [400, 150, 400, 150, 400], data: { url: d.url || SCOPE }
+      icon: ICON, badge: ICON, vibrate: quiet ? undefined : [400, 150, 400, 150, 400], data: { url: d.url || SCOPE }
     });
     if (d.tag === 'rm-test') (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(c => c.postMessage({ rmTest: 1 }));   // 점검 창에 「휴대폰까지 왔다」고 알림 (12/30)
   })());
