@@ -34,8 +34,17 @@ console.log('⑦ 등록 거절'); reset(); let r7 = boot({ deny: true }); r7.P.s
 console.log('⑧ 토큰을 못 받음 → 1분 뒤 새 구독으로'); reset(); sub = mk(); let bad = true; ({ P } = boot({ tokFail: () => bad })); P.sync(NAME); await tick(); ok(P.state(NAME) === 'bad', '다시 연결'); bad = false; P.sync(NAME); await tick(); ok(!db['push_rm/u1'], '1분 안에는 안 함'); skew += 61e3; P.sync(NAME); await tick(); ok(P.state(NAME) === 'on' && sub.id === 2, '새 구독');
 console.log('⑨ 시험 알림: 죽은 등록이면 서버가 지움 → 새로 연결하고 한 번 더'); reset(); let first = true; ({ P } = boot({ onSet: (d, p) => { if (d.test && first) { first = false; setTimeout(() => { delete db[p]; }, 5); } } })); P.sync(NAME); await tick(); let fx = null; const r9 = await P.test(NAME, y => { fx = y; }); ok(r9 === true, '시험 부탁'); await tick(150); ok(fx === true && db['push_rm/u1'] && db['push_rm/u1'].test && sub.id === 2, '새로 연결 + 다시 시험');
 
+console.log('⑩ 못 받은 알림 찾기'); reset(); let got = []; globalThis.caches = { open: async () => ({ keys: async () => got.map(x => ({ url: 'https://x/rm/__got/' + x })) }) };
+const again = async o => { ({ P } = boot(o)); P.sync(NAME); await tick(); }, sid = (min, i = 0) => (Date.now() + min * 60e3) + '-' + i;
+await again(); await again(); const before = sid(-60); skew += 60 * 60e3; const s1 = sid(-20), s2 = sid(-10), s3 = sid(-5), s4 = sid(0);
+db['push_sent/u1'] = { sids: [before] }; await again(); ok(!db['push_miss/u1'], '이 기능이 켜지기 전 알림은 안 셈');
+db['push_sent/u1'] = { sids: [before, s1, s2, s4] }; await again(); ok(db['push_miss/u1'] && db['push_miss/u1'].miss === 2 && db['push_miss/u1'].name === NAME, '2번 이어서 못 받음 → 서버에 알림 (방금 보낸 것은 아직 안 셈)');
+let w11 = 0; await again({ onSet: () => w11++ }); ok(w11 === 0, '수가 그대로면 다시 쓰지 않음');
+db['push_sent/u1'] = { sids: [s1, s2, s3] }; got = [s3]; await again(); ok(db['push_miss/u1'].miss === 0, '하나라도 다시 받으면 0');
+got = []; await again({ deny: true }); ok(P.state(NAME) === 'on', '저장이 막혀도 「켜짐」 그대로 (알림에는 영향 없음)');
+
 // ---- 서비스 워커: 앱이 보일 때
-console.log('⑩ 휴대폰 알림 (sw.js)');
+console.log('⑪ 휴대폰 알림 (sw.js)');
 async function push(ua, visible, tag) {
   const h = {}, shown = []; const self = { navigator: { userAgent: ua }, location: { origin: 'https://x' }, registration: { scope: 'https://x/rm/app/', showNotification: async (t, o) => { shown.push(o); } }, addEventListener: (k, f) => { h[k] = f; }, clients: { matchAll: async () => (visible ? [{ visibilityState: 'visible', url: 'https://x/rm/app/' }] : []) } };
   vm.runInNewContext(fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), { self, URL, caches: {}, fetch: null, Response: null });

@@ -6,8 +6,8 @@
 // 12/30 소장님 「켜짐인데 알림이 안 가는 메이드가 있다」:
 //   전엔 휴대폰 「허용」만 보고 「켜짐」이라 했음 → 서버 연결이 끊겨도(등록 실패 · 아이폰이 구독을 끊음 · 서버가 죽은 등록을 지움) 켜짐으로 보이고, 사흘 뒤에야 다시 등록
 //   이제 앱을 열 때와 30분마다 서버에 등록이 그대로 있는지 보고, 없거나 다르면 바로 새로 연결. 단추(app.js notifBtn)는 진짜 연결된 때만 「켜짐」
-const VER = '2026.12.30-3';
-const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3, CHECK = 30 * 60e3;
+const VER = '2026.12.30-4';
+const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3, CHECK = 30 * 60e3, MISS = 'rm_push_miss', LAG = 2 * 60e3;
 
 export function setupPush(S, opt) {
   opt = opt || {};
@@ -44,6 +44,22 @@ export function setupPush(S, opt) {
     return sub && d.name === name && d.token.slice(-16) === ls().tok ? 'ok' : 'diff';
   }
 
+  // 📭 못 받은 알림 찾기 (12/30 소장님 「재발하지 않으려면」): 서버가 보낸 번호(push_sent/{uid}.sids) 중 이 휴대폰 sw.js 가 못 받은 것을 최근 것부터 이어서 셈
+  //   → push_miss/{uid} { name, miss } (수가 바뀔 때만 씀). 2번 이상이면 허브 첫 화면 「알림을 못 받는 휴대폰」. 하나라도 받으면 0
+  //   이 기능이 켜진 뒤(since) 것만, 보낸 지 2분 지난 것만. 규칙 v63 전이면 읽기 거절 → 조용히 넘어감
+  async function missed(name) {
+    let M = {}; try { M = JSON.parse(localStorage.getItem(MISS) || '{}') || {}; } catch (e) {}
+    const keep = () => { try { localStorage.setItem(MISS, JSON.stringify(M)); } catch (e) {} };
+    if (!M.since) { M = { since: Date.now(), n: 0 }; keep(); }
+    const d = await S.get('push_sent/' + uid, true), L = (d && Array.isArray(d.sids) ? d.sids : []).map(String).filter(x => { const t = parseInt(x, 10); return t >= M.since && t < Date.now() - LAG; }).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+    if (!L.length) return;
+    const got = {}; (await (await caches.open('rm-push')).keys()).forEach(r => { got[r.url.split('/').pop()] = 1; });
+    let n = 0; for (let i = L.length - 1; i >= 0 && !got[L[i]]; i--) n++;
+    if (n === (M.n || 0)) return;
+    await S.set('push_miss/' + uid, { name, miss: n, at: S.SERVER_TIME, ua: ua.slice(0, 200), ver: VER });
+    M.n = n; keep();
+  }
+
   const P = {
     // 서버 알림이 이 휴대폰 · 이 이름으로 켜져 있나 (켜져 있으면 앱이 직접 띄우던 휴대폰 알림은 안 띄움 — 두 번 울리지 않게)
     on(name) { const L = ls(); return perm() === 'granted' && !!uid && L.uid === uid && L.name === name && Date.now() - (L.at || 0) < 21 * 24 * 3600e3; },
@@ -58,6 +74,7 @@ export function setupPush(S, opt) {
         checked = now; busy = true;
         look(name).then(r => {
           busy = false;
+          missed(name).catch(e => console.warn('못 받은 알림 확인 실패', e));
           if (r === 'ok' && now - (L.at || 0) < AGAIN) return;
           if (r !== 'ok') drop(r === 'gone');
           tried = Date.now(); return run(() => register(name, false, r === 'gone'));

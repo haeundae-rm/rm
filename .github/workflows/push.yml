@@ -1,0 +1,24 @@
+# 🔔 알림 자동 시험 (2026-12-30) — 앱을 고칠 때마다 두 주소(/rm/ · /rm/app/)에서 휴대폰 알림이 정말 뜨는지 진짜 크롬으로 봄
+#   12/18~12/30: /rm/ 쪽 sw.js 에 알림 받는 부분이 없어 「켜짐」인데 아무 알림도 안 떴던 일 재발 방지. 빨간불이면 반영하지 말 것
+name: 알림 자동 시험
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --no-audit --no-fund playwright
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - name: 연결 확인 · 못 받은 알림 세기
+        run: node test/push_test.mjs
+      - name: 두 주소에 알림 넣어 보기 (진짜 크롬)
+        run: node test/sw_push_test.mjs
