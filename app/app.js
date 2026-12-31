@@ -2,21 +2,21 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.31-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.31-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.31-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2027.01.01-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.01-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2027.01.01-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2026.12.31-1';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.31-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.31-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.31-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.31-1';
-import { setupClock } from './clockui.js?v=2026.12.31-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2026.12.31-1';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2026.12.31-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.31-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.01-1';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.01-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.01-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.01-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.01-1';
+import { setupClock } from './clockui.js?v=2027.01.01-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.01-1';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.01-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.01-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.31-1';
+const APP_VER = '2027.01.01-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -492,18 +492,33 @@ function render() {
     if (viewMaid && maidOf(viewMaid)) renderMaid(adminView(viewMaid), true); else { viewMaid = null; renderAdmin(); }
   } else if (!me) { $('#bar').innerHTML = ''; renderPicker(); }
   else if (data.noPlan) {
-    $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + OFF.btn() + notifBtn() + sndBtn() + '</div>';
+    $('#bar').innerHTML = meBar();
     $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + (connHtml() || '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>') + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   } else {
     const m = data.maids[0] || null;
-    $('#bar').innerHTML = '<div class="mebar"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + OFF.btn() + notifBtn() + sndBtn() + '</div>';
+    $('#bar').innerHTML = meBar();
     if (m) renderMaid(m, false);
     else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + (connHtml() || '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>') + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   }
   if (isAdm || !me || data.noPlan || !data.maids[0]) keyGate(false);
   try { MW.inject(); } catch (e) { console.warn('내 근무 버튼', e); }
+  fitBar();
   window.scrollTo(0, y);
 }
+// 1/1 소장님: 위쪽 단추 빈틈없이 두 줄 — 윗줄 이름 · 공지(있을 때만) · 습득물 · 점심, 아랫줄 내 휴무 · 내 근무(점은 mywork.js 가 찍음) · 알림 · 소리
+function meBar() {
+  return '<div class="mebar fill"><div class="mrow"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + '</div>' +
+    '<div class="mrow">' + OFF.btn() + '<button class="mw-btn" data-mw="open">내 근무</button>' + notifBtn() + sndBtn() + '</div></div>';
+}
+// 두 줄에 안 들어가면(2인 1조 이름 + 공지, 글자를 크게 쓰는 휴대폰) 먼저 조금 좁히고, 그래도 넘치면 줄 구분을 풀어 단추 하나가 한 줄을 차지하지 않게
+function fitBar() {
+  const b = document.querySelector('.mebar.fill'); if (!b) return;
+  b.classList.remove('tight', 'flow');
+  const over = () => [...b.children].some(r => r.lastElementChild && r.lastElementChild.offsetTop > r.firstElementChild.offsetTop + 4);
+  if (over()) b.classList.add('tight');
+  if (over()) b.classList.add('flow');
+}
+window.addEventListener('resize', fitBar);
 function noticeBtn(name) {
   const list = name ? myNotices(name) : (data.notices || []);
   if (!list.length) return '';
@@ -683,7 +698,7 @@ function lunchOf(d) { const x = meals && meals.days && meals.days[d || today]; r
 function nextDay(d) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }
 const LDOW = ['일', '월', '화', '수', '목', '금', '토'];
 function lunchLab(d) { const t = new Date(d + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + ' (' + LDOW[t.getUTCDay()] + ')'; }
-function lunchBtn() { return lunchOf(today) || lunchOf(nextDay(today)) ? '<button class="tbtn" data-lunch="1">🍚 점심 메뉴</button>' : ''; }
+function lunchBtn() { return lunchOf(today) || lunchOf(nextDay(today)) ? '<button class="tbtn" data-lunch="1">🍚 점심</button>' : ''; }
 function lunchBox(d, on) {
   const L = lunchOf(d);
   return '<div class="lbox' + (on ? ' on' : '') + '"><h4>' + (on ? '오늘 점심' : '내일 점심') + '<small>' + lunchLab(d) + '</small>' + (on ? '<i>오늘</i>' : '') + '</h4>' +

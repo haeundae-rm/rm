@@ -1025,3 +1025,12 @@ body.adm .top .wx,body.adm .top .wx small{color:#fff}
 .list .r span.tag{color:#fff}   /* 단체 이름이 빨간 바탕에 회색 글자로 묻히던 것 */
 /* 📱 메이드 화면으로 보기 단추 (12/30, 관리자) */
 .mvgo{min-height:38px;border-color:var(--navy);color:var(--navy);white-space:nowrap}.mghead .mvgo{margin-right:auto}
+
+/* 1/1 메이드 위쪽 단추: 두 줄을 끝까지 채움(남는 폭은 나눠 가짐). tight · flow 는 app.js fitBar 가 넘칠 때만 붙임 */
+.mebar.fill{gap:6px;margin-top:8px}
+.mrow{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px}
+.mrow>*{flex:1 1 auto;margin:0;min-height:40px;padding:4px 7px;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-sizing:border-box;font-size:14px}
+.mrow>.snd-btn{flex-grow:.2;min-width:44px}
+.mebar.fill.tight .mrow>*{padding:4px 3px;font-size:13px;letter-spacing:-.4px}
+.mebar.fill.tight,.mebar.fill.tight .mrow{gap:5px}
+.mebar.fill.flow .mrow{display:contents}
