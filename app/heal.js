@@ -4,11 +4,14 @@
 //     서버에도 없음 → 진짜 준비 중 (그대로)
 //     서버엔 있음   → 휴대폰 보관함이 꼬인 것 → 보관함을 비우고 다시 엶. 그래도 또 그러면 그날은 보관함 없이 엶 (S.reset(true))
 //     휴대폰 날짜가 서버와 다름 → 날짜 안내
+//   1/1: 자다 깬 휴대폰(화면 꺼짐 · 앱 뒤로)은 깬 순간부터 다시 셈 — 자는 동안 흐른 시간이 12초로 쳐져, 연결이 살아나기도 전에 보관함을 비우고 오류로 남겼음
+//        아직 서버와 연결 전(o.cache)이면 30초까지 기다림
 //   아직 안 보낸 완료 기록이 있으면 절대 비우지 않음 (S.settled)
 const KEY = 'rm_heal';
 export function setupHeal(S, o) {
-  let next = 0, busy = false, bad = '', since = 0;
+  let next = 0, busy = false, bad = '', since = 0, last = 0;
   const now = o.now || (() => Date.now());
+  const hidden = o.hidden || (() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
   const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { return false; } };
   async function run(day, paths) {
@@ -34,10 +37,12 @@ export function setupHeal(S, o) {
     badDay: () => bad,
     // 화면을 그릴 때마다 불러도 됨. paths = 지금 비어 있는 문서들 ([] = 잘 보임)
     async tick(day, paths) {
+      const t = now(), slept = last && t - last > 10000; last = t;   // 화면이 켜져 있으면 3초마다 불림 → 10초 넘게 비었으면 자다 깬 것
       if (!paths.length) { since = 0; bad = ''; return; }
       if (!S.restHas || busy) return;
-      const t = now(); if (!since) since = t;
-      if (t - since < 12000 || t < next) return;            // 처음 12초는 그냥 기다림 (느린 인터넷)
+      if (hidden()) { since = 0; return; }
+      if (!since || slept) since = t;
+      if (t - since < (o.cache() ? 30000 : 12000) || t < next) return;   // 처음 12초(연결 전이면 30초)는 그냥 기다림 (느린 인터넷)
       busy = true; next = t + 60e3;
       try { return await run(day, paths); } catch (e) { return 'err'; } finally { busy = false; o.done(); }
     }
