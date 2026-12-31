@@ -170,7 +170,7 @@ export function setupDreq(g) {
       const lr = leftRooms(m), info = supMaids(sp, rows, rm, SA, day), j = judge(info, names, lr.length, nowHM());
       const s = state(m);
       if (s.st !== 'none' && !s.canAgain) j.ok = false, j.why = 'cool', j.msg = '한 번 요청하면 20분 뒤에 다시 할 수 있어요. 다음은 ' + hm(s.next) + '부터예요.';
-      const cand = lr.filter(x => !info.checks[x.room]).map(x => ({ room: x.room, due: x.due || '' }));
+      const cand = lr.filter(x => !info.checks[x.room] && !(g.shut && g.shut(x))).map(x => ({ room: x.room, due: x.due || '' }));
       const pre = cand.filter(x => x.due).sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, MAXR).map(x => x.room);
       dlg = { m, names, j, cand, pick: pre, err: '' };
     } catch (e) { if (g.report) g.report('더티 요청 확인', (e && e.code || '') + ' ' + (e && e.message || e)); dlg = { m, err: '정비 지원 기록을 읽지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', j: { ok: false } }; }
