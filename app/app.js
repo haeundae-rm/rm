@@ -2,21 +2,21 @@
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
 import { setupMyWork } from './mywork.js';
-import { makeLeaveApi } from './leave_my.js?v=2026.12.30-6';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2026.12.30-6';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2026.12.30-6';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { makeLeaveApi } from './leave_my.js?v=2026.12.31-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2026.12.31-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2026.12.31-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2026.12.30-6';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2026.12.30-6';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2026.12.30-6';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2026.12.30-6';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2026.12.30-6';
-import { setupClock } from './clockui.js?v=2026.12.30-6';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2026.12.30-6';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2026.12.30-6';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2026.12.30-6';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2026.12.31-1';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2026.12.31-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2026.12.31-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2026.12.31-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2026.12.31-1';
+import { setupClock } from './clockui.js?v=2026.12.31-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2026.12.31-1';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2026.12.31-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2026.12.31-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2026.12.30-6';
+const APP_VER = '2026.12.31-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -407,7 +407,7 @@ function missing() {   // 지금 비어 있는 배정 문서 (하루 문서 · �
   return me && myPlan === null && (dayDoc.maids || []).indexOf(me) >= 0 ? ['days/' + today + '/plans/' + me] : [];
 }
 const DR = setupDreq({ S, esc, toast: m => toast(m), update: () => update(), vibe: ms => vibe(ms), withTimeout: (p, ms, m) => withTimeout(p, ms, m), report: (w, m) => report(w, m),
-  today: () => today, me: () => me, uid: () => user && user.uid, ver: APP_VER, isDirty: r => isDirty(r), done: (m, x) => !!recOf(recWho(m, x), x.room) });
+  today: () => today, me: () => me, uid: () => user && user.uid, ver: APP_VER, isDirty: r => isDirty(r), shut: x => dutyShut(x), done: (m, x) => !!recOf(recWho(m, x), x.room) });
 // 🕘 출퇴근 (2026-12-09): 화면 · 창 · 누르기는 clockui.js, 셈은 clock.js (허브 출퇴근 이력과 같이 씀)
 const CK = setupClock({ S, esc, toast: m => toast(m), say: m => say(m), vibe: ms => vibe(ms), play: k => play(k), report: (w, m) => report(w, m), errText: e => errText(e),
   today: () => today, me: () => me, uid: () => user && user.uid, isAdm: () => isAdm, update: () => update(), addDays: (d, n) => addDays(d, n),
@@ -554,21 +554,39 @@ function ntHtml(s) {
   const im = L.filter(t => /^❗/.test(t));   // 12/5 소장님: 정비보고서 「*」 중요 메모 = 붉은 굵은 글씨 · 맨 앞 줄
   return g.map(t => '<b class="gin">' + esc(t.slice(3)) + ' 입실</b>').join('') + im.map(t => '<b class="imp">❗ ' + esc(t.slice(1)) + '</b>').join('') + esc(L.filter(t => g.indexOf(t) < 0 && im.indexOf(t) < 0 && !CARE_RX.test(t)).join(' · '));   // 12/9 주의 내용은 칩으로
 }
-function noteRest(x) { return String(x.note || '').split(' · ').filter(s => !/(까지 우선 정비|사이 정비|이후 정비)$/.test(s)).join(' · '); }
+// 🛏 직원 투숙 방 (12/31 소장님 401호): 당직 · 하우스유즈는 전산 없이 써서 하비스 퇴실을 못 믿음 → 오더테이커가 정비보고서에서 「퇴실했어요」를 누를 때까지 「들어가지 마세요」 하나만
+//   meta/late_{날}.rooms.{호실} = { duty: '당직'|'하우스유즈', out } (정비보고서가 메모를 보고 씀). 그 소식이 없어도 표시 · 메모에 있으면 막음 (빠뜨리는 것보다 안전)
+//   ⚠ 판정 글자는 hub jbr/index.html · jbr/draftfill.js · cloud/functions/exitsrv.js 와 같게
+const DUTY_RX = /당직|하우스\s*유즈|house\s*use|(^|[^A-Za-z])H\s*[\/.\\]?\s*U(?![A-Za-z])/i;
+function dutyOf(x) {
+  const l = lateOf(x.room), t = x.tags.map(tagKey).join('\n') + '\n' + (x.memo || '') + '\n' + (x.note || '');
+  const k = l && l.duty ? l.duty : DUTY_RX.test(t) ? (/당직/.test(t) ? '당직' : '하우스유즈') : ''; if (!k) return null;
+  const out = !!(l && l.out && (l.duty || !l.auto)); return { k, out, hm: out ? l.outHm || '' : '', at: out ? l.outAt || 0 : 0 };
+}
+const dutyShut = x => { const d = dutyOf(x); return !!d && !d.out; };
+function dutyWait(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room) && dutyShut(x)); }
+function dutyBand(m) {
+  const L = dutyWait(m); if (!L.length) return '';
+  return '<div class="dutyb"><span class="vi">⛔</span><span class="vt"><b>' + L.map(x => esc(x.room) + '호').join(', ') + ' 직원 투숙 중</b>들어가지 마세요. 퇴실이 확인되면 휴대폰이 울려요</span></div>';
+}
+function noteRest(x) { return String(x.note || '').split(' · ').filter(s => !/(까지 우선 정비|사이 정비|이후 정비|퇴실 유무 문의 요망)$/.test(s)).join(' · '); }
 const justDone = {}, lastRem = {}, shown = {}, finArmed = {};
 function isDirty(room) { return (data.dirty || []).indexOf(room) >= 0; }
 function roomCard(m, x, isTeam) {
   const r = recOf(recWho(m, x), x.room), cls = r ? ' done' : (isDirty(x.room) ? ' dirty' : '');
+  const du = r ? null : dutyOf(x);
+  if (du && !du.out) return '<button class="room dutyno" data-room="' + esc(x.room) + '"><span class="no">' + esc(x.room) + (isTeam && x.own ? '<span class="own">' + esc(shortName(x.own)) + '</span>' : '') + '</span><span class="mid"><span class="dnl"><b>들어가지 마세요</b>직원 투숙 중 (' + esc(du.k) + ')</span></span></button>';
   const hot = !r && x.due && x.due <= addMin(nowHM(), 60) ? ' duehot' : '';
   const pri = !r && (x.due || x.after) ? ' pri' : '', nt = noteRest(x).split(' · ').filter(t => !CARE_RX.test(t)).join(' · '), mm = memoRest(x);
   const po = !r ? prioOf(x.room) : null, poCls = po ? ' prio2' : '';
-  const xn = !r ? xwnOf(x.room) : null, cy = !r && !xn && carryOf(x.room), xnCls = xn || cy ? ' xwout' : '';   // 12/24 소장님: 녹색 = 퇴실 (전날 퇴실한 이월 방도 같은 녹색)
-  const lt = !r ? lateOf(x.room) : null, ltCls = lt ? (lt.out ? (Date.now() - (lt.outAt || 0) < 90 * 60000 ? ' lateout' : '') : ' late') : '';
+  const xn = !r && !du ? xwnOf(x.room) : null, cy = !r && !du && !xn && carryOf(x.room), xnCls = xn || cy || du ? ' xwout' : '';   // 12/24 소장님: 녹색 = 퇴실 (전날 퇴실한 이월 방도 같은 녹색)
+  const lt = !r && !du ? lateOf(x.room) : null, ltCls = lt ? (lt.out ? (Date.now() - (lt.outAt || 0) < 90 * 60000 ? ' lateout' : '') : ' late') : '';
   const key = RK(recWho(m, x), x.room), pop = r && justDone[key] === 1;
   if (pop) justDone[key] = 2;
   const seal = r ? '<span class="seal"><i>CHECK</i><b>정비완료</b>' + (isAdm ? '<span>' + hm(r.at) + '</span>' : '<span class="ck">✔</span>') + '</span>' : '';
   return '<button class="room' + cls + pri + hot + poCls + (ltCls ? ltCls : xnCls) + (pop ? ' pop' : '') + '" data-room="' + esc(x.room) + '"><span class="no">' + esc(x.room) + (isTeam && x.own ? '<span class="own">' + esc(shortName(x.own)) + '</span>' : '') + '</span><span class="mid">' +
     (po ? '<span class="pol">🟠 ' + esc(po.until) + '까지 우선정비' + (po.name && po.name !== '우선정비' ? ' · <i>' + esc(po.name) + '</i>' : '') + '</span>' : '') +
+    (du ? '<span class="xnl"><b>' + (du.hm ? esc(du.hm) + ' ' : '') + '퇴실 확인</b> <i>정비 가능, 벨과 노크</i></span>' : '') +
     (ltCls === ' late' ? '<span class="ltl">🟣 ' + (lt.at ? esc(lt.at) + ' 퇴실 예정' : '늦은 퇴실') + ' · <i>손님 계세요</i></span>' : ltCls ? '<span class="ltl go">🔔 ' + esc(lt.outHm || '') + ' 퇴실 · 정비 가능</span>' : xn ? '<span class="xnl"><b>' + esc(xn.hm || '') + ' 퇴실</b> <i>입실 전 벨, 노크</i></span>' : cy ? '<span class="xnl"><b>전날 퇴실</b> <i>미정비 이월</i></span>' : '') +
     (!r && isDirty(x.room) ? '<span class="dt">' + IC.bed + '더티 완료</span>' : '') + timeLine(x, !!r) + (tagsHtml(x) ? '<span class="tags">' + tagsHtml(x) + '</span>' : '') +
     (nt ? '<span class="nt">' + ntHtml(nt) + '</span>' : '') + (mm ? '<span class="mm">메모 · ' + esc(mm) + '</span>' : '') +
@@ -580,7 +598,7 @@ function roomCard(m, x, isTeam) {
 // ---------- 🟠 우선정비 (11/27)
 function prioOf(room) { if (!prioDoc || prioDoc.date !== today) return null; let o = null; (prioDoc.list || []).forEach(p => { if ((p.rooms || []).indexOf(room) >= 0 && (!o || (p.rank || 9) < (o.rank || 9))) o = p; }); return o; }
 const prioKey = (room, p) => 'rm_po_' + today + '_' + room + '_' + (p.until || '');
-function prioMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room)).map(x => [x.room, prioOf(x.room)]).filter(y => y[1]); }
+function prioMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room) && !dutyShut(x)).map(x => [x.room, prioOf(x.room)]).filter(y => y[1]); }
 function prioBand(m) {
   const L = prioMine(m); if (!L.length) return '';
   const go = L.filter(y => lsGet(prioKey(y[0], y[1]) + '_ok') !== '1'), by = {};
@@ -610,9 +628,10 @@ function lateOf(room) { const r = lateDoc && lateDoc.date === today && lateDoc.r
 const lateKey = (room, l) => 'rm_lo_' + today + '_' + room + '_' + (l.outAt || 0);
 function lateMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room)).map(x => [x.room, lateOf(x.room)]).filter(y => y[1]); }
 function lateBand(m) {
-  const L = lateMine(m), wait = L.filter(y => !y[1].out), go = L.filter(y => y[1].out && lsGet(lateKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].outAt || 0) < 90 * 60000);
-  let h = '';
-  if (go.length) h += '<div class="lateb go"><span class="vi">🔔</span><span class="vt"><b>' + go.map(y => esc(y[0])).join(' · ') + '호 늦은 퇴실 손님이 퇴실하셨어요</b>정비 가능해요</span><button data-lateok="1">확인</button></div>';
+  const L = lateMine(m), wait = L.filter(y => !y[1].out && !y[1].duty), go = L.filter(y => y[1].out && lsGet(lateKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].outAt || 0) < 90 * 60000);
+  let h = ''; const gd = go.filter(y => y[1].duty), gl = go.filter(y => !y[1].duty);
+  if (gd.length) h += '<div class="xwnb"><span class="vi">🔔</span><span class="vt"><b>' + gd.map(y => esc(y[0]) + '호').join(', ') + ' 정비 가능</b>직원 퇴실을 확인했어요. 입실 전 벨, 노크 해 주세요</span><button data-lateok="1">확인</button></div>';
+  if (gl.length) h += '<div class="lateb go"><span class="vi">🔔</span><span class="vt"><b>' + gl.map(y => esc(y[0])).join(' · ') + '호 늦은 퇴실 손님이 퇴실하셨어요</b>정비 가능해요</span><button data-lateok="1">확인</button></div>';
   if (wait.length) h += '<div class="lateb"><span class="vi">🟣</span><span class="vt"><b>늦은 퇴실 ' + wait.length + '실</b>' + wait.map(y => esc(y[0]) + (y[1].at ? ' (' + esc(y[1].at) + ')' : '')).join(' · ') + ' — 손님이 계세요. 퇴실되면 휴대폰이 울려요' +
     (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span></div>';
   return h;
@@ -622,7 +641,7 @@ function xwnOf(room) { const r = xwnDoc && xwnDoc.date === today && xwnDoc.rooms
 // ⏩ 12/24 소장님: 전날 퇴실한 채 미정비로 이월된 방 (정비보고서 「3 이월」, 허브가 carry 로 씀) → 카드 표시만, 소리 · 알림 없음. 오늘 퇴실 감지(hm)가 있으면 그쪽
 function carryOf(room) { const r = xwnDoc && xwnDoc.date === today && xwnDoc.rooms, e = r && r[room]; return !!(e && e.carry && !e.hm); }
 const xwnKey = (room, e) => 'rm_xw_' + today + '_' + room + '_' + (e.at || 0);
-function xwnMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room) && !lateOf(x.room)).map(x => [x.room, xwnOf(x.room)]).filter(y => y[1]); }
+function xwnMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room) && !lateOf(x.room) && !dutyOf(x)).map(x => [x.room, xwnOf(x.room)]).filter(y => y[1]); }
 function xwnBand(m) {
   const go = xwnMine(m).filter(y => !y[1].first && lsGet(xwnKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].at || 0) < 90 * 60000);
   if (!go.length) return '';
@@ -647,11 +666,11 @@ function lateCheck() {
   const fresh = lateMine(shownM).filter(y => y[1].out && Date.now() - (y[1].outAt || 0) < 30 * 60000 && lsGet(lateKey(y[0], y[1])) !== '1');
   if (!fresh.length) return;
   fresh.forEach(y => lsSet(lateKey(y[0], y[1]), '1'));
-  const rooms = fresh.map(y => y[0]).join(' · '), msg = rooms + '호 늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요';
+  const rooms = fresh.map(y => y[0]).join(' · '), du = fresh.every(y => y[1].duty), msg = du ? rooms + '호 정비 가능해요. 직원 퇴실을 확인했어요' : rooms + '호 늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요';
   if (soundOn()) try { [0, 0.5, 1.0].forEach(t => { tone(880, t, 0.22, 'sine', 0.22); tone(1320, t + 0.18, 0.28, 'sine', 0.18); }); } catch (e) {}
   vibe([400, 150, 400, 150, 700]);
   say('🔔 ' + msg);
-  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + '호 퇴실', { body: '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
+  try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && !PS.on(me)) navigator.serviceWorker.ready.then(r => r.showNotification('🔔 ' + rooms + (du ? '호 정비 가능' : '호 퇴실'), { body: du ? '직원 퇴실을 확인했어요. 입실 전 벨, 노크 해 주세요' : '늦은 퇴실 손님이 퇴실하셨어요 — 정비 가능해요', tag: 'late-' + rooms, renotify: true, vibrate: [400, 150, 400, 150, 700], icon: new URL('../icon-192.png', import.meta.url).href })).catch(() => {}); } catch (e) {}
   render();
 }
 function ventKey() { return 'rm_vent_' + today; }
@@ -692,10 +711,11 @@ function renderMaid(m, asAdmin) {
   const prev = lastRem[m.name], bump = prev !== undefined && rem < prev;
   lastRem[m.name] = rem;
   if (!asAdmin) cheer(m, d, t, rem, bump, myPend, prev);
-  const dueLeft = m.rooms.filter(x => x.due && !recOf(recWho(m, x), x.room)).sort((a, b) => (a.due < b.due ? -1 : 1));
+  const dueLeft = m.rooms.filter(x => x.due && !dutyShut(x) && !recOf(recWho(m, x), x.room)).sort((a, b) => (a.due < b.due ? -1 : 1));
   const dirtyLeft = m.rooms.filter(x => isDirty(x.room) && !recOf(recWho(m, x), x.room));
   let html = asAdmin ? '' : bands() + CK.band(clkInfo(m, allDone)) + DR.band(m) + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
   // 🛏 더티 요청은 출근 줄 바로 아래 (12/29: 키 · 설치 · 환기 안내에 밀려 첫 화면 밖으로 내려가던 것)
+  html += dutyBand(m);
   if (!asAdmin) html += prioBand(m) + lateBand(m) + xwnBand(m);
   html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span>' + mvBtn(m.name) + '</div>' : '';
   const tile = (cls, n, lbl, jump) => (jump ? '<button class="stat ' + cls + '" data-jump="' + esc(jump) + '">' : '<div class="stat ' + cls + '">') + '<b>' + n + '</b><span>' + lbl + '</span>' + (jump ? '</button>' : '</div>');
@@ -1312,7 +1332,7 @@ function drawDlg() {
     if (!x) { dlg = null; el.innerHTML = ''; return; }
     const r = recOf(m.name, x.room);
     body = '<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="rno">' + esc(x.room) + '</span>' + (dlg.proxy ? '<span class="rec">' + esc(m.name) + ' 님 객실 · 관리자 대신 처리</span>' : '') + '</div>' +
-      ((x.tags.length || x.note || x.memo || x.after || ROYAL[x.room]) ? '<div class="info">' + (x.tags.length || x.after || ROYAL[x.room] ? '<div class="tags">' + tagsHtml(x) + '</div>' : '') + (x.note && ntHtml(x.note) ? '<div class="nt">' + ntHtml(x.note) + '</div>' : '') + (x.memo ? '<div class="mm">메모 · ' + esc(x.memo) + '</div>' : '') + '</div>' : '');
+      ((x.tags.length || x.note || x.memo || x.after || ROYAL[x.room]) ? '<div class="info">' + (x.tags.length || x.after || ROYAL[x.room] ? '<div class="tags">' + tagsHtml(x) + '</div>' : '') + (x.note && ntHtml(x.note.replace(/( · )?퇴실 유무 문의 요망/, '')) ? '<div class="nt">' + ntHtml(x.note.replace(/( · )?퇴실 유무 문의 요망/, '')) + '</div>' : '') + (x.memo ? '<div class="mm">메모 · ' + esc(x.memo) + '</div>' : '') + '</div>' : '');
     const memoBox = '<textarea id="memo" maxlength="300" placeholder="객실 특이사항 메모 (선택) · 본인 메모나 관리자에게 전달할 내용">' + esc(dlg.memo || '') + '</textarea><p class="hint">' + (r ? '' : '메모는 아래 완료 버튼을 누를 때 같이 저장돼요. ') + '객실 하자·악취 등 접수는 지금처럼 카톡·전화로 해 주세요.</p>';
     if (r && !dlg.edit) {
       body += '<h3>자가인스펙션 확인 · 정비 완료</h3><p class="rec">' + (isAdm ? '<b>' + hm(r.at) + '</b> · ' : '') + esc(r.maid) + (r.proxy ? ' (관리자 대신)' : '') + (r.issues.length ? ' · 이상: <b>' + esc(r.issues.join(', ')) + '</b>' : ' · 4개 항목 모두 확인') + (r.memo ? '<br>메모: ' + esc(r.memo) : '') + '</p>' +
@@ -1320,6 +1340,9 @@ function drawDlg() {
         (isAdm ? '<button class="sub rinfo" data-act="rinfo">표시·시간 바꾸기</button>' : '');
     } else if (r) {
       body += '<h3>객실 메모</h3>' + memoBox + '<button class="big" data-act="memosave">메모 저장</button><div class="acts"><button data-act="back">← 돌아가기</button></div>';
+    } else if (dutyShut(x) && !dlg.dutyOk) {   // 🛏 완료 단추를 바로 안 줌. 사무실이 단추를 잊었을 때를 위해 한 번 더 묻고 엶
+      body = '<div style="display:flex"><span class="rno">' + esc(x.room) + '</span></div><div class="dutyb big"><span class="vi">⛔</span><span class="vt"><b>들어가지 마세요</b>직원 투숙 중 (' + esc(dutyOf(x).k) + '). 사무실에서 퇴실을 확인하면 휴대폰이 울려요</span></div>' +
+        '<div class="acts"><button data-x="1">닫기</button><button class="sub" data-act="dutyok">퇴실 확인받음</button></div>' + (isAdm ? '<button class="sub rinfo" data-act="rinfo">표시·시간 바꾸기</button>' : '');
     } else {
       body += '<h3>자가인스펙션</h3><div class="chk">' + ITEMS.map(i => '<div class="it"><b>' + esc(i.key) + '</b><span>' + esc(i.detail) + '</span></div>').join('') + '</div>' + memoBox +
         '<button class="big" data-act="allok">4개 항목 모두 확인 · 정비 완료</button>' +
@@ -1502,6 +1525,7 @@ function onSheet(t, at) {
   if (dlg && dlg.kind === 'room' && act) {
     const who = dlg.maid, room = dlg.room, px = !!dlg.proxy, mm = $('#memo'); if (mm) dlg.memo = mm.value;
     const memo = String(dlg.memo || '').trim();
+    if (act === 'dutyok') { dlg.dutyOk = true; drawDlg(); return; }
     if (act === 'allok') { dlg = null; drawDlg(); save(who, room, { done: true, issues: [], memo }, px); return; }
     if (act === 'back') { dlg.edit = false; drawDlg(); return; }
     if (act === 'redo') { dlg.edit = true; dlg.memo = recOf(who, room) && recOf(who, room).memo || ''; drawDlg(); const ta = $('#memo'); if (ta) ta.focus(); return; }
