@@ -1,6 +1,6 @@
 // 내 근무 · 연차 신청 (새 앱) — 화면은 옛 앱 MyWork.html 그대로
 // 2026-11-18: 서버를 Apps Script 에서 Firebase 로 (leave_my.js). 4자리 비밀번호 없앰 → 소장님이 허브 '연차 관리 → 휴대폰 승인'에서 승인한 휴대폰만 열림
-import { workStat, HOL } from './workstat.js';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
+import { workStat, HOL } from './workstat.js?v=2027.01.01-2';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
 export function setupMyWork(ctx) {
   const { esc, lsGet, lsSet, toast, vibe } = ctx;
   const $ = s => document.querySelector(s);
@@ -46,6 +46,7 @@ export function setupMyWork(ctx) {
   function open(who) {
     if (!ctx.me()) return;
     if (who !== undefined) as = who === ctx.me() ? '' : who; else if (people().indexOf(as) < 0) as = '';
+    unlive();
     ctx.setDlg({ kind: 'mywork' }); mw = { stage: 'load', ym: '', err: '' }; mwDraw();
     mwRun('myWorkHello', [], h => {
       if (as && h && h.me && h.me !== as) { mw.stage = 'msg'; mw.err = as + ' 님 근무는 아직 볼 수 없어요. 관리자에게 "내 근무 서버 새 버전"을 말씀해 주세요.'; mwDraw(); return; }   // 서버가 아직 예전 버전 (짝 요청을 모름)
@@ -55,8 +56,23 @@ export function setupMyWork(ctx) {
   }
   function load(ym) {
     mw.stage = mw.data ? 'view' : 'load'; mw.loading = true; mwDraw();
-    mwRun('myWork', [getTok(), ym], d => { if (as && d && d.name && d.name !== as) { mw.stage = 'msg'; mw.err = as + ' 님 근무는 아직 볼 수 없어요.'; mw.loading = false; mwDraw(); return; } mw.data = d; mw.ym = d.ym; mw.stage = 'view'; mw.loading = false; mw.err = ''; markSeen(); mwDraw(); },
+    mwRun('myWork', [getTok(), ym], d => { if (as && d && d.name && d.name !== as) { mw.stage = 'msg'; mw.err = as + ' 님 근무는 아직 볼 수 없어요.'; mw.loading = false; mwDraw(); return; } mw.data = d; mw.ym = d.ym; mw.stage = 'view'; mw.loading = false; mw.err = ''; markSeen(); mwDraw(); live(d); },
       m => { mw.loading = false; mw.err = m; if (!mw.data) mw.stage = 'msg'; mwDraw(); });
+  }
+  // 📊 1/1 소장님 「실시간」: 열어 둔 동안 정비보고서에서 방이 바뀌면 달력 · OT 를 저절로 다시 받음 (신청서를 쓰는 중이면 끝난 뒤에)
+  let off = null, offKey = '', liveT = null;
+  function unlive() { clearTimeout(liveT); liveT = null; if (off) { try { off(); } catch (e) {} } off = null; offKey = ''; }
+  function live(d) {
+    if (!ctx.watchOt || !d.pid) { unlive(); return; }
+    const k = d.pid + '_' + d.ym; if (off && offKey === k) return;
+    unlive(); offKey = k;
+    off = ctx.watchOt(d.pid, d.ym, at => { if (offKey === k) fresh(k, at); });
+  }
+  function fresh(k, at) {
+    const d = mw && mw.data; if (!d || offKey !== k || d.pid + '_' + d.ym !== k || !at || at === ((d.ot && d.ot.at) || 0)) return;
+    clearTimeout(liveT);
+    if (mwBusy || mw.stage !== 'view') { liveT = setTimeout(() => fresh(k, at), 1500); return; }
+    const g = mw; ctx.call('myWork', [getTok(), d.ym], as).then(x => { if (mw !== g || mw.data !== d || !x || x.ym !== d.ym) return; mw.data = x; if (mw.stage === 'view') mwDraw(); }).catch(() => {});
   }
   function markSeen() {
     const L = mw && mw.data && mw.data.leave; let t = 0;
@@ -68,7 +84,7 @@ export function setupMyWork(ctx) {
   function focusPin() { setTimeout(() => { const f = document.getElementById('mwpin'); if (f) f.focus(); }, 50); }
   // 뒤로가기·닫기: 신청서 쓰는 중이면 내 근무로만 돌아감 → true 를 돌려주면 app.js 는 창을 닫지 않음
   function back() { if (mw && /^(apply|sign|form|done)$/.test(mw.stage)) { if (!mwBusy) toView(); return true; } return false; }
-  function closed() { mw = null; askNews(true); }
+  function closed() { unlive(); mw = null; askNews(true); }
   // ---------- 그리기
   function mwDraw() {
     const el = $('#sheet');
@@ -161,7 +177,7 @@ export function setupMyWork(ctx) {
       : s.fill ? line('연차로 채운 날', s.fill + '일', '보유 휴무보다 더 쉰 날') : line('특근', '없음', '보유 휴무만큼 쉬었어요');
     h += line('공휴일 근무', s.hol.length ? s.hol.length + '일' : '없음', s.hol.map(x => Number(x.day.slice(8)) + '일 ' + esc(x.name)).join(' · '));
     // 12/11 소장님 「결산을 따라가게」: 결산이 올린 날은 결산 숫자 그대로, 그 뒤는 예상 (같은 규칙)
-    const dd = v => Number(String(v).slice(8)) + '일', otSub = s.pubDays && !s.estDays ? '월 결산과 같은 숫자예요' + (s.pubUpto ? ' (' + dd(s.pubUpto) + '까지)' : '')
+    const dd = v => Number(String(v).slice(8)) + '일', otSub = s.pubDays && !s.estDays ? '월 결산과 같은 숫자예요' + (s.pubUpto ? ' (' + dd(s.pubUpto) + '까지)' : '') + (s.live ? '. 방이 바뀌면 바로 따라 바뀌어요' : '')
       : s.pubDays ? '결산 ' + s.otPub + '개 (' + dd(s.pubUpto) + '까지) + 그 뒤 예상 ' + s.otEst + '개'
       : s.estDays ? '예상 숫자예요. 결산이 끝나면 결산 숫자로 바뀌어요' : '';
     h += line('OT', s.ot + '개', otSub);

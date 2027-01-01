@@ -1,6 +1,6 @@
 // node test/workstat_test.mjs — 📊 특근 · 공휴일 근무 · OT (소장님 예시 그대로)
 import assert from 'assert';
-import { workStat, HOL } from '../app/workstat.js';
+import { workStat, HOL, mergePub } from '../app/workstat.js';
 const mk = (ym, list) => { const d = {}; list.forEach(([k, a]) => d[ym + '-' + String(k).padStart(2, '0')] = { a, d: a }); return d; };
 let ok = 0; const t = (n, f) => { f(); ok++; console.log('✓', n); };
 // 2026-11: 30일, 토·일 9개
@@ -31,4 +31,16 @@ t('이번 달(22일까지): 쉰 날 · 남은 휴무, 특근은 아직 0', () =>
 });
 t('공휴일 근무 (2026-10-05 대체 · 10-09 한글날)', () => { const s = workStat(mk('2026-10', [[5, 9], [9, 9], [6, 9]]), '2026-10', '2026-11-01'); assert.deepStrictEqual(s.hol.map(h => h.day), ['2026-10-05', '2026-10-09']); });
 t('공휴일 목록 요일 점검 (대체공휴일은 월 · 화)', () => Object.keys(HOL).filter(k => HOL[k] === '대체공휴일').forEach(k => assert.ok([1, 2].includes(new Date(k + 'T00:00:00Z').getUTCDay()), k)));
+// 1/1 소장님 「실시간」: 서버가 올린 자료(v:2)로 달력 배정도 맞춤
+const V2 = { v: 2, upto: '2027-01-02', days: { '2026-12-30': { u: 10, ot: 1, a: 10 }, '2026-12-31': { u: 12, ot: 3, a: 13 }, '2027-01-01': { u: 11, ot: 2, a: 11 }, '2027-01-02': { u: 10, ot: 1, a: 10 } } };
+t('달력: 지난 날은 정비보고서 그대로 (받은 방 · 넘긴 방 · 다 넘긴 날 · 새로 생긴 날)', () => {
+  const d = mergePub({ '2026-12-29': { a: 9, d: 9 }, '2026-12-31': { a: 14, d: 14 } }, Object.assign({}, V2, { upto: '2026-12-31' }), '2026-12', '2027-01-01');
+  assert.deepStrictEqual(d, { '2026-12-30': { a: 10, d: 0 }, '2026-12-31': { a: 13, d: 13 } });
+});
+t('오늘: 배정을 받기 전(보내기 전 초안)엔 달력 · OT 둘 다 안 보임, 받은 뒤 같이 보임 · 내일 초안은 안 셈', () => {
+  assert.deepStrictEqual(mergePub({}, V2, '2027-01', '2027-01-01'), {}); assert.strictEqual(workStat({}, '2027-01', '2027-01-01', V2).ot, 0);
+  const d = mergePub({ '2027-01-01': { a: 10, d: 2 } }, V2, '2027-01', '2027-01-01'), s = workStat(d, '2027-01', '2027-01-01', V2);
+  assert.deepStrictEqual(d, { '2027-01-01': { a: 11, d: 2 } }); assert.strictEqual(s.ot, 2); assert.strictEqual(s.work, 1); assert.strictEqual(s.pubUpto, '2027-01-01');
+});
+t('옛 자료(v 없음)면 달력은 예전 그대로', () => { const x = { '2026-12-31': { a: 14, d: 14 } }; assert.strictEqual(mergePub(x, { upto: '2026-12-31', days: {} }, '2026-12', '2027-01-01'), x); });
 console.log(ok + '개 통과');
