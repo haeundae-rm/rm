@@ -3,7 +3,7 @@
 // 본인 확인: 비밀번호 대신 관리자가 승인한 휴대폰 (leave_dev/{uid}.pids = 볼 수 있는 사람: 본인 + 2인 1조 짝). 규칙이 막아 줌
 // 근무 달력: 옛 '배정기록' 탭에서 옮긴 달(leave_work) + 그 뒤 날짜는 정비 기록(days/{날짜}/plans · recs)에서 셈. 지난 날짜는 휴대폰에 기억
 import * as L from './leave.js';
-import { mergePub } from './workstat.js?v=2027.01.01-2';
+import { mergePub } from './workstat.js?v=2027.01.01-3';
 
 export function makeLeaveApi(S, uidOf) {
   const R2 = n => L.r1(n);
@@ -129,7 +129,7 @@ export function makeLeaveApi(S, uidOf) {
     list.forEach((d, i) => { if (vals[i]) days[d] = vals[i]; });
     // 📊 OT = 허브 결산이 올린 숫자 (12/11 소장님 「결산을 따라가게」) — 휴대폰에 기억하지 않고 열 때마다 새로 읽음
     let ot = null;
-    if (pid) { const x = await S.get('leave_work/ot_' + pid + '_' + m).catch(() => null); if (x && x.days) ot = { days: x.days, upto: x.upto || '', v: Number(x.v) || 1, at: atOf(x) }; }
+    if (pid) { const x = await S.get('leave_work/ot_' + pid + '_' + m).catch(() => null); if (x && x.days) ot = { days: x.days, upto: x.upto || '', v: Number(x.v) || 1, aw: Number(x.aw) || 0, at: atOf(x) }; }
     // 1/1 소장님 「실시간」: 달력 배정 수도 서버가 정비보고서에서 센 것으로 (휴대폰에 기억한 지난 날도 맞게)
     const out = mergePub(days, ot, m, today), sum = { days: 0, a: 0, d: 0 };
     Object.keys(out).forEach(k => { sum.days++; sum.a += out[k].a; sum.d += out[k].d; });
