@@ -3,6 +3,7 @@
 // 본인 확인: 비밀번호 대신 관리자가 승인한 휴대폰 (leave_dev/{uid}.pids = 볼 수 있는 사람: 본인 + 2인 1조 짝). 규칙이 막아 줌
 // 근무 달력: 옛 '배정기록' 탭에서 옮긴 달(leave_work) + 그 뒤 날짜는 정비 기록(days/{날짜}/plans · recs)에서 셈. 지난 날짜는 휴대폰에 기억
 import * as L from './leave.js';
+import { mergePub } from './workstat.js?v=2027.01.01-2';
 
 export function makeLeaveApi(S, uidOf) {
   const R2 = n => L.r1(n);
@@ -113,6 +114,7 @@ export function makeLeaveApi(S, uidOf) {
     if (old) lsS(key, { v });
     return v;
   }
+  const atOf = x => (x && x.at && x.at.toMillis ? x.at.toMillis() : Number(x && x.at) || 0);
   async function calendar(name, pid, m, today) {
     const mt = await meta(), upto = mt.workUpto || '', days = {};
     const last = L.addDays(L.addMonths(m + '-01', 1).slice(0, 7) + '-01', -1);
@@ -125,12 +127,13 @@ export function makeLeaveApi(S, uidOf) {
     const list = []; for (let d = from; d <= last && d <= today; d = L.addDays(d, 1)) list.push(d);
     const vals = await Promise.all(list.map(d => dayWork(name, d, today)));
     list.forEach((d, i) => { if (vals[i]) days[d] = vals[i]; });
-    const sum = { days: 0, a: 0, d: 0 };
-    Object.keys(days).forEach(k => { sum.days++; sum.a += days[k].a; sum.d += days[k].d; });
     // 📊 OT = 허브 결산이 올린 숫자 (12/11 소장님 「결산을 따라가게」) — 휴대폰에 기억하지 않고 열 때마다 새로 읽음
     let ot = null;
-    if (pid) { const x = await S.get('leave_work/ot_' + pid + '_' + m).catch(() => null); if (x && x.days) ot = { days: x.days, upto: x.upto || '', at: x.at && x.at.toMillis ? x.at.toMillis() : Number(x.at) || 0 }; }
-    return { days, sum, ot };
+    if (pid) { const x = await S.get('leave_work/ot_' + pid + '_' + m).catch(() => null); if (x && x.days) ot = { days: x.days, upto: x.upto || '', v: Number(x.v) || 1, at: atOf(x) }; }
+    // 1/1 소장님 「실시간」: 달력 배정 수도 서버가 정비보고서에서 센 것으로 (휴대폰에 기억한 지난 날도 맞게)
+    const out = mergePub(days, ot, m, today), sum = { days: 0, a: 0, d: 0 };
+    Object.keys(out).forEach(k => { sum.days++; sum.a += out[k].a; sum.d += out[k].d; });
+    return { days: out, sum, ot };
   }
 
   async function myWork(name, ym) {
@@ -151,7 +154,7 @@ export function makeLeaveApi(S, uidOf) {
       leave.busy = await busy(p.pid, apps);
       leave.phone = p.phone || ''; leave.reasons = L.REASONS; leave.busyMin = L.BUSY; leave.canApply = !p.quit || p.quit >= today;
     }
-    return { name, ym: m, thisYm, today, since: '', days: cal.days, sum: cal.sum, ot: cal.ot, leave };
+    return { name, pid: p ? p.pid : '', ym: m, thisYm, today, since: '', days: cal.days, sum: cal.sum, ot: cal.ot, leave };
   }
   async function preview(name, x) {
     const p = await me(name), today = L.today(), apps = await myApps(p.pid), c = L.clean(x, apps, today);
@@ -194,8 +197,11 @@ export function makeLeaveApi(S, uidOf) {
     } catch (e) { return { last: 0 }; }
   }
 
+  // 📊 열어 둔 「내 근무」도 실시간: 그 사람 그 달 OT 문서가 바뀌면 알려 줌 → 끄는 함수를 돌려줌
+  function watchOt(pid, m, cb) { return S.listenDoc('leave_work/ot_' + pid + '_' + m, x => cb(atOf(x)), e => console.warn('OT 실시간 받기 실패', e)); }
+
   // mywork.js 가 부르는 이름 그대로 (첫 인자 tok 는 이제 안 씀)
-  return async function call(fn, args, as, meName) {
+  async function call(fn, args, as, meName) {
     const name = cleanName(as || meName);
     if (!name) throw new Error('이 휴대폰은 아직 이름이 등록되지 않았어요. 정비 화면에서 본인 이름을 먼저 골라 주세요.');
     args = args || [];
@@ -218,5 +224,7 @@ export function makeLeaveApi(S, uidOf) {
       case 'myLeaveNews': return news(name);
     }
     throw new Error('알 수 없는 요청이에요.');
-  };
+  }
+  call.watchOt = watchOt;
+  return call;
 }
