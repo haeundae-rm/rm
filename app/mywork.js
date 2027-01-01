@@ -1,6 +1,6 @@
 // 내 근무 · 연차 신청 (새 앱) — 화면은 옛 앱 MyWork.html 그대로
 // 2026-11-18: 서버를 Apps Script 에서 Firebase 로 (leave_my.js). 4자리 비밀번호 없앰 → 소장님이 허브 '연차 관리 → 휴대폰 승인'에서 승인한 휴대폰만 열림
-import { workStat, HOL } from './workstat.js?v=2027.01.01-2';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
+import { workStat, HOL } from './workstat.js?v=2027.01.01-3';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
 export function setupMyWork(ctx) {
   const { esc, lsGet, lsSet, toast, vibe } = ctx;
   const $ = s => document.querySelector(s);
@@ -180,7 +180,7 @@ export function setupMyWork(ctx) {
     const dd = v => Number(String(v).slice(8)) + '일', otSub = s.pubDays && !s.estDays ? '월 결산과 같은 숫자예요' + (s.pubUpto ? ' (' + dd(s.pubUpto) + '까지)' : '') + (s.live ? '. 방이 바뀌면 바로 따라 바뀌어요' : '')
       : s.pubDays ? '결산 ' + s.otPub + '개 (' + dd(s.pubUpto) + '까지) + 그 뒤 예상 ' + s.otEst + '개'
       : s.estDays ? '예상 숫자예요. 결산이 끝나면 결산 숫자로 바뀌어요' : '';
-    h += line('OT', s.ot + '개', otSub);
+    h += line('OT', s.ot + '개', (s.aw ? '<i class="mw-aw"><u>정비한 OT<em>' + s.own + '개</em></u><u class="g">🏆 시상으로 받은 유닛<em>' + s.aw + '개</em></u></i>' : '') + otSub);
     return h + '<p class="mw-note">OT = 하루 9.5유닛 이상인 날 (유닛 − 9). 간단 재정비 0.5, 로얄 2유닛. ' + (s.cur ? '특근은 달이 끝나야 정해져요. ' : '') + '확정 숫자는 월 결산 기준이에요.' +
       (s.known ? '' : ' (이 해 공휴일 목록이 아직 없어요)') + '</p></div>';
   }

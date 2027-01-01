@@ -19,5 +19,8 @@ let s = await see(); ok(/배정 12/.test(s.day) && /^OT 4개/.test(s.ot) && /배
 await p.evaluate(() => { D['leave_work/ot_p1_2026-12'] = { v: 2, at: 2, upto: '2026-12-31', days: { '2026-12-30': { u: 10, ot: 1, a: 10 }, '2026-12-31': { u: 13, ot: 4, a: 13 } } }; fire(); }); await p.waitForTimeout(400);
 s = await see(); ok(/배정 13/.test(s.day) && /^OT 5개/.test(s.ot) && /배정 23실/.test(s.sum), '방이 넘어오면 그대로 두어도 31일 13실 · OT 5');
 if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+await p.evaluate(() => { D['leave_work/ot_p1_2026-12'] = { v: 2, at: 3, aw: 7, upto: '2026-12-31', days: { '2026-12-30': { u: 12, ot: 3, a: 10, r: 2 }, '2026-12-31': { u: 16, ot: 7, a: 13, r: 3 } } }; fire(); }); await p.waitForTimeout(400);
+s = await see(); ok(/^OT 12개 정비한 OT\s*5개\s*🏆 시상으로 받은 유닛\s*7개/.test(s.ot) && /배정 13/.test(s.day), '시상을 적으면 바로: 합계 12 = 정비 5 + 시상 7 (날짜에 든 5 + 따로 지급 2), 달력은 그대로');
+if (process.env.SHOT2) await p.locator('#mw-stat').screenshot({ path: process.env.SHOT2 });
 await p.evaluate(() => MW.closed()); ok(await p.evaluate(() => subs.size) === 0, '닫으면 그만 받음'); ok(!errs.length, '오류 없음 ' + errs.join());
 await b.close(); console.log(pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);

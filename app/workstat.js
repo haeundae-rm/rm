@@ -39,7 +39,7 @@ export function mergePub(days, pub, ym, today) {
 /** days = {날짜: {a: 배정 유닛, d: 완료 유닛}}, ym = 'YYYY-MM', today = 'YYYY-MM-DD'
  *  pub = 허브 결산이 올린 OT { days: {날짜: {u, ot}}, upto, at } (없으면 null) */
 export function workStat(days, ym, today, pub) {
-  const P = (pub && pub.days) || {};
+  const P = (pub && pub.days) || {}; let aw = Number(pub && pub.v === 2 && pub.aw) || 0, awIn = 0;   // 🏆 1/1 소장님: 그 달 시상 유닛 · 그 중 날짜 OT 에 이미 든 몫
   const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cur = today.slice(0, 7) === ym;
   let weekend = 0, passed = 0, work = 0, ot = 0, plus = 0, otPub = 0, otEst = 0, estDays = 0, pubDays = 0;
@@ -47,7 +47,7 @@ export function workStat(days, ym, today, pub) {
   for (let k = 1; k <= last; k++) {
     const ds = ym + '-' + pad(k), w = dowOf(ds), o = days[ds], wait = cur && ds === today && !(o && Number(o.a) > 0), pb = wait ? null : P[ds];   // 오늘 배정을 아직 안 받았으면 결산 숫자도 아직 (보내기 전 초안)
     if (w === 0 || w === 6) weekend++;
-    if (pb && Number(pb.ot) > 0 && !(cur && ds > today)) { const x = Number(pb.ot); otPub += x; pubDays++; plus++; }   // 결산 OT 는 출근 판단과 따로 (나눔 유닛은 쉬는 날에도 들어갈 수 있음)
+    if (pb && Number(pb.ot) > 0 && !(cur && ds > today)) { const x = Number(pb.ot); otPub += x; pubDays++; plus++; if (aw) awIn += Number(pb.r) || 0; }   // 결산 OT 는 출근 판단과 따로 (나눔 유닛은 쉬는 날에도 들어갈 수 있음)
     const worked = !!(o && Number(o.a) > 0);
     if (cur && ds > today) continue;
     if (cur && ds === today && !worked) continue;   // 오늘 아직 배정이 없으면 쉰 날로 세지 않음
@@ -61,12 +61,13 @@ export function workStat(days, ym, today, pub) {
   }
   const rest = passed - work, r1 = v => Math.round(v * 10) / 10;
   otPub = r1(otPub); otEst = r1(otEst); ot = r1(otPub + otEst);
+  const own = r1(ot - awIn); if (aw) ot = r1(own + aw);   // 합계 = 정비한 OT + 시상 (결산 「시상」 칸으로 따로 지급되는 몫까지)
   return {
     ym, cur, weekend, work, rest,
     left: weekend - rest,                                   // 남은 휴무 (이번 달: 이만큼 더 쉬어도 연차 안 씀 · 지난달: 특근)
     extra: cur ? 0 : Math.max(0, weekend - rest),           // 특근 (달이 끝나야 정해짐)
     fill: Math.max(0, rest - weekend),                      // 보유 휴무보다 더 쉰 날 = 연차로 채울 날
-    hol, ot, otPub, otEst, estDays, pubDays, plus, pubUpto: pub && pub.upto ? (cur && pub.upto > today ? today : pub.upto) : '', live: !!(pub && pub.v === 2), pubAt: (pub && pub.at) || 0,
+    hol, ot, own, aw, otPub, otEst, estDays, pubDays, plus, pubUpto: pub && pub.upto ? (cur && pub.upto > today ? today : pub.upto) : '', live: !!(pub && pub.v === 2), pubAt: (pub && pub.at) || 0,
     known: ym <= HOL_UPTO.slice(0, 7)
   };
 }

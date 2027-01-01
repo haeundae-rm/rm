@@ -701,6 +701,7 @@ body.gated #main,body.gated .top{filter:blur(5px);pointer-events:none;user-selec
 /* 📊 내 근무 숫자 (2026-11-22) */
 .mw-wk{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:10px 2px;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}.mw-wk:first-of-type{margin-top:10px}
 .mw-wk span{font-weight:700;font-size:15px;flex:1}.mw-wk b{font:600 20px var(--f-num)}.mw-wk small{flex-basis:100%;font-size:13px;color:var(--muted)}
+/* 🏆 시상 유닛 나눠 보이기 (1/1 소장님) */.mw-aw{display:block;margin:6px 0;border-radius:10px;overflow:hidden;font-style:normal}.mw-aw u{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;text-decoration:none;font-size:15px;font-weight:600;color:var(--ink);background:#F4F5FA}.mw-aw u.g{background:#FFF6DD;color:#7A5200}.mw-aw em{font:600 16px var(--f-num);white-space:nowrap}
 
 /* 🧳 습득물 접수 (2026-11-22) — 화면 전체를 덮는 창 (.lf 로 시작하는 이름만 씀: 공통 클래스와 안 겹치게) */
 .lf-btn{background:#C79A3B;border-color:#C79A3B;color:#fff;font-weight:900}
