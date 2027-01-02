@@ -1,27 +1,27 @@
 // 정비 레포트 새 앱 (Firebase) — 화면·동작은 지금 앱(Apps Script Index.html + 효과음)과 같게, 저장만 Firestore
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
-import { setupMyWork } from './mywork.js?v=2027.01.02-8';
-import { makeLeaveApi } from './leave_my.js?v=2027.01.02-8';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2027.01.02-8';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import * as NT from './night.js?v=2027.01.02-8';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
-import * as FN from './fin.js?v=2027.01.02-8';   // 🎆 오늘 정비 끝 「밤바다 불꽃」 + 키 반납 (1/2)
-import { finSound } from './finsnd.js?v=2027.01.02-8';   // 🎆 불꽃 소리 「먼바다 불꽃」 (1/2)
+import { setupMyWork } from './mywork.js?v=2027.01.02-9';
+import { makeLeaveApi } from './leave_my.js?v=2027.01.02-9';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.02-9';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import * as NT from './night.js?v=2027.01.02-9';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
+import * as FN from './fin.js?v=2027.01.02-9';   // 🎆 오늘 정비 끝 「밤바다 불꽃」 + 키 반납 (1/2)
+import { finSound } from './finsnd.js?v=2027.01.02-9';   // 🎆 불꽃 소리 「먼바다 불꽃」 (1/2)
 import { mountWeather } from './weather.js?v=1';
-import { setupVoc } from './voc.js?v=2027.01.02-8';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2027.01.02-9';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2027.01.02-8';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2027.01.02-8';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2027.01.02-8';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2027.01.02-8';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2027.01.02-8';
-import { setupClock } from './clockui.js?v=2027.01.02-8';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2027.01.02-8';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2027.01.02-8';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2027.01.02-8';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.02-9';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.02-9';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.02-9';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.02-9';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.02-9';
+import { setupClock } from './clockui.js?v=2027.01.02-9';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.02-9';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.02-9';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.02-9';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
 NT.bars();   // 휴대폰 위아래 표시줄 자리
-const APP_VER = '2027.01.02-8';
+const APP_VER = '2027.01.02-9';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1256,10 +1256,10 @@ function maybePopup() {
 }
 function openNotice(n, must) {
   const bd = String(n.id || '').indexOf('hub-bday-') === 0;
-  // 🎂 12/4: 생일 공지를 처음 열 땐 화면 전체 축하(별빛 · 이름 · 촛불 케이크 → 불꽃놀이 · 멜로디) 뒤에 공지 창. 두 번째부터는 공지 창 + 폭죽 (2026-11-22)
+  // 🎂 12/4: 생일 공지를 처음 열 땐 화면 전체 축하(밤바다 촛불 → 불꽃이 이름을 씀, 1/2) 뒤에 공지 창. 두 번째부터는 공지 창 + 폭죽 (2026-11-22)
   if (bd && lsGet('rm_bday_' + n.id) !== '1') {
     lsSet('rm_bday_' + n.id, '1'); dlg = { kind: 'bdayfx', n }; drawDlg();
-    BD.showBday({ name: me || '', msg: '늘 객실을 깨끗하게 지켜 주셔서 고맙습니다.', sound: soundOn, done: () => { dlg = { kind: 'notice', n, must }; drawDlg(); } });
+    BD.showBday({ name: me || '', msg: '늘 객실을 깨끗하게 지켜 주셔서 고맙습니다.', audio: () => (soundOn() ? A() : null), done: () => { dlg = { kind: 'notice', n, must }; drawDlg(); } });
     return;
   }
   dlg = { kind: 'notice', n, must }; drawDlg(); if (bd) setTimeout(() => { try { confetti(); } catch (e) {} }, 250);
