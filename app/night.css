@@ -113,7 +113,7 @@ body.n-tabs #tabs{display:flex}body.n-page #tabs{z-index:30}
 #tabs button{position:relative;flex:1;min-width:0;min-height:0;height:61px;margin:0;padding:3px 0 0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 13px/1.2 var(--f-body);letter-spacing:-.02em;color:#5B6678;white-space:nowrap;cursor:pointer}
 #tabs button[aria-current]{color:#10233F;font-weight:700}#tabs button[aria-current]::before{content:"";position:absolute;top:-1px;width:28px;height:3px;border-radius:0 0 3px 3px;background:#C79A3B}
 #tabs .n-i{width:24px;height:24px}#tabs .dot{top:8px;right:calc(50% - 18px)}
-body.gated #tabs{filter:blur(5px);pointer-events:none}
+body.gated{overflow:hidden}
 body:not(.adm) .toast{bottom:calc(20px + var(--tabh));background:#10233F;font-weight:600;font-size:16px}
 
 /* ---------- 작은 창 */
@@ -165,3 +165,21 @@ body:not(.n-tabs) .lf .lf-body,body:not(.n-tabs) .mw .mw-body{padding-bottom:cal
 body:not(.adm) .priob .vt>b.pt{display:inline;color:inherit;font-size:inherit;font-weight:600}
 body:not(.adm) .keyband .kh{flex-wrap:wrap;gap:0 8px}body:not(.adm) .keyband .kh b{flex:1}body:not(.adm) .keyband .kh small{order:3;flex:0 0 100%;margin-bottom:4px}
 main>.clkband{border:0;border-radius:16px;padding:14px 16px}main>.clkband .clkn{font-weight:500;font-size:14.5px;line-height:1.5;word-break:keep-all}
+
+/* ---------- 오늘 정비 끝 「밤바다 불꽃」 + 키 반납 (1/2, fin.js) */
+.fin{position:fixed;inset:0;z-index:38;display:flex;flex-direction:column;overflow:hidden;background:#0A1830;color:#fff;animation:finIn .35s ease-out;word-break:keep-all}.fin.out{opacity:0;transition:opacity .28s;pointer-events:none}
+.fin canvas{position:absolute;inset:0;width:100%;height:100%}
+.fin-sky{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(20px + var(--sat)) 20px 18px}
+.fin-say{position:relative;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .8s 1s,transform .8s 1s}.fin.on .fin-say{opacity:1;transform:none}.fin.keys .fin-say{transition-delay:0s}
+.fin-n{margin:0;font-size:88px;font-weight:200;line-height:1;letter-spacing:-.06em}.fin-n small{font-size:28px;font-weight:400;letter-spacing:0;color:#DDB970;margin-left:8px}
+.fin-say b{display:block;font-size:21px;font-weight:600;margin-top:6px}.fin-say span{display:block;font-size:16px;color:rgba(255,255,255,.76);margin-top:2px;overflow-wrap:anywhere}
+.fin-sh{position:relative;flex:none;width:100%;max-width:460px;max-height:68%;overflow:auto;margin:0 auto;background:#fff;color:#161F2E;border-radius:28px 28px 0 0;padding:24px 20px calc(12px + var(--sab));visibility:hidden;transform:translateY(105%);transition:transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s}
+.fin.keys .fin-sh{visibility:visible;transform:none;transition-delay:0s}.fin.bare .fin-sh{height:42%;padding:0}
+.fin-sh h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}.fin-sh p{margin:3px 0 0;font-size:16px;color:#566174}.fin-ks{margin-top:8px}
+.fin-k{display:flex;align-items:center;gap:12px;min-height:68px}.fin-k+.fin-k{border-top:1px solid #E1E5EB}.fin-k b{flex:1;font-size:21px;font-weight:600;letter-spacing:-.02em}
+.fin-k button{min-width:92px;min-height:50px;border:0;border-radius:14px;background:#10233F;color:#fff;font:600 17px var(--f-body);cursor:pointer}.fin-k button:active{opacity:.8}
+.fin-k em{display:flex;align-items:center;gap:7px;font-style:normal;font-size:16px;font-weight:500;color:#8F6A22}.fin-k.ok b{font-weight:400;color:#7A879A}
+.fin-sh .fin-l{margin-top:10px;font-size:15px}.fin-x{display:block;margin:6px auto 0;min-height:48px;padding:0 16px;border:0;background:none;color:#566174;font:500 15px var(--f-body);cursor:pointer}
+@media (max-height:640px){.fin-n{font-size:64px}.fin-say b{font-size:19px}.fin-sh{padding-top:18px}.fin-k{min-height:60px}}
+@keyframes finIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.fin,.fin *{animation:none!important;transition:none!important}}
