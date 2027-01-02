@@ -2,13 +2,15 @@
 //   마지막 객실 완료 → 끝낸 실 수만큼 불꽃(최대 12발) → 받은 키가 있으면 같은 화면 아래에서 반납 칸이 올라옴 → 모두 반납하면 인사 뒤 닫힘
 //   언제 띄우고 닫을지는 app.js(finCard · keyGate)가 정함. 여기는 그림과 창만. 모양은 night.css 「.fin」
 //   안내 글자가 늘 반납 칸 바로 위에 오게 하고, 수평선은 그 글자 위에 맞춤 → 키가 많거나 휴대폰이 작아도 안 겹침
-let el = null, busyEnd = 0, endT = 0, busyT = 0, raf = 0, onEnd = null, last = '', ro = null, N = 0, t0 = 0, sky = null;
+let el = null, busyEnd = 0, endT = 0, busyT = 0, raf = 0, onEnd = null, last = '', ro = null, N = 0, t0 = 0, sky = null, snd = null;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd = s => { const x = Math.sin(s * 127.1) * 43758.5453; return x - Math.floor(x); };
 // 불꽃 자리 [가로 %, 높이 %, 크기] · 마지막 한 발은 늘 가운데 크게
 const SPOT = [[.27, .5, 96], [.74, .36, 104], [.5, .63, 78], [.2, .28, 86], [.8, .6, 84], [.42, .34, 100], [.64, .52, 88], [.14, .58, 74], [.58, .26, 92], [.34, .64, 80], [.86, .4, 82]], BIG = [.54, .42, 150];
 const COL = ['245,200,112', '255,226,168', '244,172,104', '198,216,246'];
 export const shots = n => { const k = Math.max(1, Math.min(12, Math.round(n) || 1)), gap = Math.min(.45, 3 / k); return Array.from({ length: k }, (_, i) => ({ s: i === k - 1 ? BIG : SPOT[i % SPOT.length], t: i * gap, c: i === k - 1 ? COL[0] : COL[i % COL.length], i })); };
+export const pops = n => (calm() ? [.3] : shots(n).map(s => s.t + .55));   // 터지는 시각(초) — 소리를 여기에 맞춤
+const hush = () => { if (snd) snd.stop(); snd = null; };
 const lastShot = n => { const L = shots(n); return L[L.length - 1].t; };
 
 function burst(c, W, H, b, t) {
@@ -64,21 +66,21 @@ function build(o) {
   drop();
   el = document.createElement('div'); el.id = 'fin'; el.className = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '오늘 정비 끝');
   el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="fin-sky"><div class="fin-say"><p class="fin-n">' + o.n + '<small>실</small></p><b>오늘 정비를 모두 마쳤어요</b><span>' + o.name + ' 님, 수고하셨습니다</span></div></div><div class="fin-sh"></div>';
-  el.addEventListener('click', e => { if (e.target.closest('.fin-sh') || Date.now() - el._at < 700) return; if (endT) close(); else if (busyEnd) skip(); });
+  el.addEventListener('click', e => { if (e.target.closest('.fin-sh') || Date.now() - el._at < 700) return; if (endT) close(); else if (busyEnd) { hush(); skip(); } });
   el._at = Date.now(); document.body.appendChild(el);
   put(o.html || '');
   ro = window.ResizeObserver ? new ResizeObserver(layout) : null; if (ro) { ro.observe(el); ro.observe(el.querySelector('.fin-sh')); }
 }
 function put(html) { if (html === last && el.querySelector('.fin-sh').innerHTML) return; last = html; el.querySelector('.fin-sh').innerHTML = html; el.classList.toggle('bare', !html); layout(); }
 function skip() { clearTimeout(busyT); busyEnd = 0; if (onEnd) onEnd(); }
-function drop() { clearTimeout(busyT); clearTimeout(endT); cancelAnimationFrame(raf); busyEnd = endT = raf = 0; if (ro) ro.disconnect(); ro = null; if (el) el.remove(); el = null; sky = null; last = ''; }
+function drop() { hush(); clearTimeout(busyT); clearTimeout(endT); cancelAnimationFrame(raf); busyEnd = endT = raf = 0; if (ro) ro.disconnect(); ro = null; if (el) el.remove(); el = null; sky = null; last = ''; }
 
-// 축하 시작. o = { n: 실 수, name: 이름(안전한 글), html: 미리 자리 잡을 반납 칸 ('' = 키 없음), done: 불꽃이 끝나면 부를 것 }
+// 축하 시작. o = { n: 실 수, name: 이름(안전한 글), html: 미리 자리 잡을 반납 칸 ('' = 키 없음), done: 불꽃이 끝나면 부를 것, sound: 소리를 내고 { stop } 을 돌려주는 것 }
 export function party(o) {
   N = calm() ? 0 : o.n; t0 = performance.now(); build(o); onEnd = o.done;
   const ms = N ? Math.round((lastShot(N) + (o.html ? 2.4 : 3.6)) * 1000) : 2500;
   busyEnd = Date.now() + ms; busyT = setTimeout(skip, ms);
-  requestAnimationFrame(() => { if (el) el.classList.add('on'); }); if (N) run();
+  requestAnimationFrame(() => { if (el) el.classList.add('on'); }); if (N) run(); snd = (o.sound && o.sound()) || null;
 }
 export const busy = () => !!el && busyEnd > 0;
 export const ending = () => !!el && !!endT;
@@ -89,4 +91,4 @@ export function sheet(o) {
   else { put(o.html); el.classList.add('keys'); }
 }
 export function finish(html, ms) { if (!el || endT) return; put(html); endT = setTimeout(close, ms); }
-export function close() { if (!el) return; const o = el; el = null; clearTimeout(busyT); clearTimeout(endT); cancelAnimationFrame(raf); busyEnd = endT = raf = 0; if (ro) ro.disconnect(); ro = null; sky = null; last = ''; o.classList.add('out'); o.removeAttribute('id'); setTimeout(() => o.remove(), 300); }
+export function close() { if (!el) return; hush(); const o = el; el = null; clearTimeout(busyT); clearTimeout(endT); cancelAnimationFrame(raf); busyEnd = endT = raf = 0; if (ro) ro.disconnect(); ro = null; sky = null; last = ''; o.classList.add('out'); o.removeAttribute('id'); setTimeout(() => o.remove(), 300); }

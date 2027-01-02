@@ -1,26 +1,27 @@
 // 정비 레포트 새 앱 (Firebase) — 화면·동작은 지금 앱(Apps Script Index.html + 효과음)과 같게, 저장만 Firestore
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
-import { setupMyWork } from './mywork.js?v=2027.01.02-7';
-import { makeLeaveApi } from './leave_my.js?v=2027.01.02-7';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2027.01.02-7';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import * as NT from './night.js?v=2027.01.02-7';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
-import * as FN from './fin.js?v=2027.01.02-7';   // 🎆 오늘 정비 끝 「밤바다 불꽃」 + 키 반납 (1/2)
+import { setupMyWork } from './mywork.js?v=2027.01.02-8';
+import { makeLeaveApi } from './leave_my.js?v=2027.01.02-8';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.02-8';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import * as NT from './night.js?v=2027.01.02-8';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
+import * as FN from './fin.js?v=2027.01.02-8';   // 🎆 오늘 정비 끝 「밤바다 불꽃」 + 키 반납 (1/2)
+import { finSound } from './finsnd.js?v=2027.01.02-8';   // 🎆 불꽃 소리 「먼바다 불꽃」 (1/2)
 import { mountWeather } from './weather.js?v=1';
-import { setupVoc } from './voc.js?v=2027.01.02-7';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2027.01.02-8';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2027.01.02-7';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2027.01.02-7';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2027.01.02-7';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2027.01.02-7';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2027.01.02-7';
-import { setupClock } from './clockui.js?v=2027.01.02-7';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2027.01.02-7';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2027.01.02-7';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2027.01.02-7';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.02-8';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.02-8';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.02-8';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.02-8';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.02-8';
+import { setupClock } from './clockui.js?v=2027.01.02-8';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.02-8';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.02-8';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.02-8';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
 NT.bars();   // 휴대폰 위아래 표시줄 자리
-const APP_VER = '2027.01.02-7';
+const APP_VER = '2027.01.02-8';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -452,7 +453,7 @@ function confetti() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 2800);
   setTimeout(() => play('fin'), 300);
 }
-function finCard(m, t) { FN.party({ n: t, name: esc(m.name), html: keyOn() && keyNotRet().length ? gateHtml() : '', done: update }); setTimeout(() => play('fin'), 300); }   // 1/2 소장님: 색종이 · 카드 대신 밤바다 불꽃
+function finCard(m, t) { FN.party({ n: t, name: esc(m.name), html: keyOn() && keyNotRet().length ? gateHtml() : '', done: update, sound: () => { const c = soundOn() && A(); try { return c ? finSound(c, FN.pops(t)) : null; } catch (e) { return null; } } }); }   // 1/2 소장님: 색종이 · 카드 대신 밤바다 불꽃
 let note = '', noteUntil = 0;
 function say(msg) { note = msg; noteUntil = Date.now() + 8000; drawSync(); }
 function drawSync() {
@@ -1294,7 +1295,7 @@ function instHtml() {
 const INSTALL_URL = new URL('../install/', import.meta.url).href;
 
 // =====================================================================
-// 효과음: 도장 쿵 · 절반 띵 · 정비 끝 빠밤! (기본 켜짐, 🔊 버튼)
+// 효과음: 도장 쿵 · 절반 띵 · 생일 빠밤! (기본 켜짐, 🔊 버튼) — 정비 끝은 finsnd.js
 // =====================================================================
 let actx = null;
 function soundOn() { return lsGet('rm_sound') !== 'off'; }
