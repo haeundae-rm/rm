@@ -1,22 +1,22 @@
 // 정비 레포트 새 앱 (Firebase) — 화면·동작은 지금 앱(Apps Script Index.html + 효과음)과 같게, 저장만 Firestore
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
-import { setupMyWork } from './mywork.js?v=2027.01.01-3';
-import { makeLeaveApi } from './leave_my.js?v=2027.01.01-3';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2027.01.01-3';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2027.01.01-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupMyWork } from './mywork.js?v=2027.01.02-1';
+import { makeLeaveApi } from './leave_my.js?v=2027.01.02-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.02-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2027.01.02-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2027.01.01-3';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2027.01.01-3';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2027.01.01-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2027.01.01-3';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2027.01.01-3';
-import { setupClock } from './clockui.js?v=2027.01.01-3';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2027.01.01-3';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2027.01.01-3';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2027.01.01-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.02-1';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.02-1';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.02-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.02-1';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.02-1';
+import { setupClock } from './clockui.js?v=2027.01.02-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.02-1';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.02-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.02-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2027.01.01-3';
+const APP_VER = '2027.01.02-1';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1450,12 +1450,25 @@ document.addEventListener('keydown', e => { if (dlg && e.key === 'Enter' && /^(l
 
 // ---------- 누르기
 let armed = false;
-function arm() { if (HUB) return; if (!armed) { try { history.pushState({ rm: 1 }, ''); armed = true; } catch (e) {} } }
+function arm() { if (HUB) return; if (!armed) { try { history.pushState({ rm: 1, n: ((history.state && history.state.n) || 0) + 1 }, ''); armed = true; } catch (e) {} } }
+// 1/2 소장님 「전부 한 칸만 뒤로가기로」: 관리자가 허브에서 눌러 들어왔을 때만 왼쪽 위 「‹ 뒤로」, 휴대폰 뒤로도 허브로 한 칸. 메이드가 앱으로 바로 연 것은 그대로
+const HUBIN = (() => { try { if (window.parent !== window) return false; const r = document.referrer ? new URL(document.referrer) : null, same = r && r.origin === location.origin;
+  if (same && /\/hub\//.test(r.pathname) && history.length > 1) sessionStorage.setItem('rm_hubin', '1'); else if (!same || r.pathname !== location.pathname) sessionStorage.removeItem('rm_hubin');
+  return sessionStorage.getItem('rm_hubin') === '1'; } catch (e) { return false; } })();
+if (HUB) {   // 허브 안에 끼운 화면: 허브 띠의 「‹ 뒤로」와 휴대폰 뒤로가 이 안의 작은 창 → 메이드 화면 → 허브 순서로 한 칸씩
+  window.hubDepth = () => (dlg ? 1 : 0) + (isAdm && viewMaid ? 1 : 0);
+  window.hubStep = () => { if (dlg) { if (!busy) closeDlg(); } else if (viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); } };
+  try { new MutationObserver(() => { if (window.parent.Back) window.parent.Back.sync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+}
+function toHub() { let gone = false; window.addEventListener('pagehide', () => { gone = true; }, { once: true }); history.go(-(((history.state && history.state.n) || 0) + 1)); setTimeout(() => { if (!gone && document.visibilityState === 'visible') location.replace('../hub/'); }, 1500); }
+if (HUBIN) { const b = document.createElement('button'); b.className = 'hubin'; b.textContent = '‹ 뒤로'; b.onclick = e => { e.stopPropagation(); if (isAdm && viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); return; } toHub(); };
+  b.style.cssText = 'flex:none;min-height:36px;padding:2px 14px 3px 10px;border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;font:700 14px/1 inherit;font-family:inherit;cursor:pointer'; const t = document.querySelector('.top-row'); if (t) { t.prepend(b); const h = t.querySelector('h1'); if (h) h.style.marginRight = 'auto'; } }
 window.addEventListener('popstate', () => {   // 휴대폰 뒤로가기: 앱 안에서만 처리
   armed = false; arm();
   if (MV && MV.close()) return;   // 📱 메이드 화면 보기 창부터 닫음
   if (dlg) { if ((dlg.kind === 'notice' && dlg.must) || dlg.kind === 'bdayfx') return; if (!busy) closeDlg(); return; }
   if (isAdm && viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); return; }
+  if (HUBIN) { toHub(); return; }
   toast('나가실 땐 휴대폰 홈 버튼(○)을 눌러 주세요');
 });
 document.addEventListener('click', e => {
