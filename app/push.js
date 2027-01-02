@@ -6,8 +6,8 @@
 // 12/30 소장님 「켜짐인데 알림이 안 가는 메이드가 있다」:
 //   전엔 휴대폰 「허용」만 보고 「켜짐」이라 했음 → 서버 연결이 끊겨도(등록 실패 · 아이폰이 구독을 끊음 · 서버가 죽은 등록을 지움) 켜짐으로 보이고, 사흘 뒤에야 다시 등록
 //   이제 앱을 열 때와 30분마다 서버에 등록이 그대로 있는지 보고, 없거나 다르면 바로 새로 연결. 단추(app.js notifBtn)는 진짜 연결된 때만 「켜짐」
-const VER = '2026.12.30-4';
-const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3, CHECK = 30 * 60e3, MISS = 'rm_push_miss', LAG = 2 * 60e3;
+const VER = '2027.01.02-3';
+const KEY = 'rm_push', AGAIN = 3 * 24 * 3600e3, CHECK = 30 * 60e3, MISS = 'rm_push_miss', LAG = 2 * 60e3, BURST = 5 * 60e3, SURE = 3 * 60e3;
 
 export function setupPush(S, opt) {
   opt = opt || {};
@@ -46,19 +46,38 @@ export function setupPush(S, opt) {
 
   // 📭 못 받은 알림 찾기 (12/30 소장님 「재발하지 않으려면」): 서버가 보낸 번호(push_sent/{uid}.sids) 중 이 휴대폰 sw.js 가 못 받은 것을 최근 것부터 이어서 셈
   //   → push_miss/{uid} { name, miss } (수가 바뀔 때만 씀). 2번 이상이면 허브 첫 화면 「알림을 못 받는 휴대폰」. 하나라도 받으면 0
-  //   이 기능이 켜진 뒤(since) 것만, 보낸 지 2분 지난 것만. 규칙 v63 전이면 읽기 거절 → 조용히 넘어감
+  //   보낸 지 2분 지난 것만. 규칙 v63 전이면 읽기 거절 → 조용히 넘어감
+  //   2027-01-02 소장님 「알림이 잘 온다는데 경고에 뜬다」:
+  //     ① 받은 표시를 남기는 sw.js 가 이 휴대폰에서 정말 돌기 시작한 때(sw 가 적어 둔 __sw/2)부터만 셈. 옛 sw 로 도는 휴대폰은 알 수 없으니 안 셈
+  //     ② 5분 안에 몰려 온 것은 한 번으로 셈  ③ 2번 이상이어도 3분 넘게 지나 다시 봐도 그대로일 때만 알림  ④ 하나라도 받으면(시험 알림도) 그 자리에서 0
+  let who = '', gen = 0;
+  const mGet = () => { let M = {}; try { M = JSON.parse(localStorage.getItem(MISS) || '{}') || {}; } catch (e) {} return { n: M.n || 0, sus: M.sus || 0 }; };
+  const mPut = M => { try { localStorage.setItem(MISS, JSON.stringify(M)); } catch (e) {} };
+  const mSend = async (name, n) => { await S.set('push_miss/' + uid, { name, miss: n, at: S.SERVER_TIME, ua: ua.slice(0, 200), ver: VER }); mPut({ n, sus: 0 }); };
   async function missed(name) {
-    let M = {}; try { M = JSON.parse(localStorage.getItem(MISS) || '{}') || {}; } catch (e) {}
-    const keep = () => { try { localStorage.setItem(MISS, JSON.stringify(M)); } catch (e) {} };
-    if (!M.since) { M = { since: Date.now(), n: 0 }; keep(); }
-    const d = await S.get('push_sent/' + uid, true), L = (d && Array.isArray(d.sids) ? d.sids : []).map(String).filter(x => { const t = parseInt(x, 10); return t >= M.since && t < Date.now() - LAG; }).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-    if (!L.length) return;
-    const got = {}; (await (await caches.open('rm-push')).keys()).forEach(r => { got[r.url.split('/').pop()] = 1; });
-    let n = 0; for (let i = L.length - 1; i >= 0 && !got[L[i]]; i--) n++;
-    if (n === (M.n || 0)) return;
-    await S.set('push_miss/' + uid, { name, miss: n, at: S.SERVER_TIME, ua: ua.slice(0, 200), ver: VER });
-    M.n = n; keep();
+    const g0 = gen, M = mGet(), reg = await late(navigator.serviceWorker.ready, 15000, '확인이 늦어요'), c = await caches.open('rm-push');
+    const mark = await (await caches.open('rm-push-sw')).match(new URL('__sw/2', reg.scope).href), since = mark ? Number(await mark.text()) || 0 : 0;
+    let n = 0;
+    if (since) {
+      const d = await S.get('push_sent/' + uid, true), L = (d && Array.isArray(d.sids) ? d.sids : []).map(String).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+      const got = {}; (await c.keys()).forEach(r => { got[r.url.split('/').pop()] = 1; });
+      for (let i = L.length - 1, head = 0; i >= 0; i--) {
+        const t = parseInt(L[i], 10);
+        if (got[L[i]] || t < since) break;
+        if (t >= Date.now() - LAG) continue;   // 방금 보낸 것은 아직 모름
+        if (!head || head - t > BURST) { n++; head = t; }
+      }
+    }
+    if (g0 !== gen) return;   // 세는 사이에 알림이 도착함
+    if (n >= 2 && M.n < 2) {
+      if (!M.sus) { mPut({ n: M.n, sus: Date.now() }); setTimeout(() => missed(name).catch(() => {}), (opt.sure || SURE) + 1000); return; }
+      if (Date.now() - M.sus < (opt.sure || SURE)) return;
+    } else if (M.sus && n < 2) mPut({ n: M.n, sus: 0 });
+    if (n !== M.n) await mSend(name, n);
   }
+  // sw.js 가 알림을 받았다고 알려 주면 (앱이 열려 있을 때) 바로 경고를 지움
+  function gotOne() { gen++; const M = mGet(); if (M.sus) mPut({ n: M.n, sus: 0 }); if (M.n && uid && who) mSend(who, 0).catch(e => console.warn('못 받은 알림 지우기 실패', e)); }
+  if (can() && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.rmGot) gotOne(); });
 
   const P = {
     // 서버 알림이 이 휴대폰 · 이 이름으로 켜져 있나 (켜져 있으면 앱이 직접 띄우던 휴대폰 알림은 안 띄움 — 두 번 울리지 않게)
@@ -68,6 +87,7 @@ export function setupPush(S, opt) {
     // 허용된 휴대폰: 조용히 등록 · 갱신 · 확인 (화면 그릴 때마다 불러도 됨)
     sync(name) {
       if (busy || !uid || !name || perm() !== 'granted') return;
+      who = name;
       const L = ls(), now = Date.now();
       if (L.uid === uid && L.name === name) {
         if (now - checked < CHECK) return;
