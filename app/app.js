@@ -1,22 +1,22 @@
 // 정비 레포트 새 앱 (Firebase) — 화면·동작은 지금 앱(Apps Script Index.html + 효과음)과 같게, 저장만 Firestore
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
-import { setupMyWork } from './mywork.js?v=2027.01.02-1';
-import { makeLeaveApi } from './leave_my.js?v=2027.01.02-1';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2027.01.02-1';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2027.01.02-1';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupMyWork } from './mywork.js?v=2027.01.02-2';
+import { makeLeaveApi } from './leave_my.js?v=2027.01.02-2';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.02-2';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import { setupVoc } from './voc.js?v=2027.01.02-2';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2027.01.02-1';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2027.01.02-1';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2027.01.02-1';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2027.01.02-1';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2027.01.02-1';
-import { setupClock } from './clockui.js?v=2027.01.02-1';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2027.01.02-1';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2027.01.02-1';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2027.01.02-1';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.02-2';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.02-2';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.02-2';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.02-2';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.02-2';
+import { setupClock } from './clockui.js?v=2027.01.02-2';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.02-2';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.02-2';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.02-2';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2027.01.02-1';
+const APP_VER = '2027.01.02-2';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -1460,9 +1460,14 @@ if (HUB) {   // 허브 안에 끼운 화면: 허브 띠의 「‹ 뒤로」와 �
   window.hubStep = () => { if (dlg) { if (!busy) closeDlg(); } else if (viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); } };
   try { new MutationObserver(() => { if (window.parent.Back) window.parent.Back.sync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 }
-function toHub() { let gone = false; window.addEventListener('pagehide', () => { gone = true; }, { once: true }); history.go(-(((history.state && history.state.n) || 0) + 1)); setTimeout(() => { if (!gone && document.visibilityState === 'visible') location.replace('../hub/'); }, 1500); }
+function toHub(more) { let gone = false; window.addEventListener('pagehide', () => { gone = true; }, { once: true }); history.go(-(((history.state && history.state.n) || 0) + 1 + (more || 0))); setTimeout(() => { if (!gone && document.visibilityState === 'visible') location.replace('../hub/'); }, 1500); }
 if (HUBIN) { const b = document.createElement('button'); b.className = 'hubin'; b.textContent = '‹ 뒤로'; b.onclick = e => { e.stopPropagation(); if (isAdm && viewMaid) { viewMaid = null; render(); window.scrollTo(0, 0); return; } toHub(); };
-  b.style.cssText = 'flex:none;min-height:36px;padding:2px 14px 3px 10px;border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;font:700 14px/1 inherit;font-family:inherit;cursor:pointer'; const t = document.querySelector('.top-row'); if (t) { t.prepend(b); const h = t.querySelector('h1'); if (h) h.style.marginRight = 'auto'; } }
+  b.style.cssText = 'flex:none;align-self:center;min-height:36px;padding:2px 14px 3px 10px;border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;font:700 14px/1 inherit;font-family:inherit;cursor:pointer'; const t = document.querySelector('.top-row'); if (t) { t.prepend(b);
+  // 🏠 허브 첫 화면으로 한 번에 (1/2): 허브가 나갈 때 적어 둔 칸 수(bk_out)만큼. 바로 전 화면이 첫 화면이면 안 보임
+  let o = null; try { if (!history.state) sessionStorage.setItem('rm_home', sessionStorage.getItem('bk_out') || ''); o = JSON.parse(sessionStorage.getItem('rm_home')); } catch (e) {}
+  if (o && o.lv > 0) { const m = document.createElement('button'); m.className = 'hubin'; m.title = '첫 화면으로'; m.setAttribute('aria-label', '첫 화면으로'); m.style.cssText = 'flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;cursor:pointer'; m.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.3 9.6V19h11.4V9.6"/><path d="M10 19v-5h4v5"/></svg>';
+    m.onclick = e => { e.stopPropagation(); if (o.d === null) { location.replace('../hub/'); return; } toHub(o.d); }; b.after(m); }
+  const h = t.querySelector('h1'); if (h) h.style.marginRight = 'auto'; } }
 window.addEventListener('popstate', () => {   // 휴대폰 뒤로가기: 앱 안에서만 처리
   armed = false; arm();
   if (MV && MV.close()) return;   // 📱 메이드 화면 보기 창부터 닫음
