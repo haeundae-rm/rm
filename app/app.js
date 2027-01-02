@@ -1,25 +1,26 @@
 // 정비 레포트 새 앱 (Firebase) — 화면·동작은 지금 앱(Apps Script Index.html + 효과음)과 같게, 저장만 Firestore
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
-import { setupMyWork } from './mywork.js?v=2027.01.02-5';
-import { makeLeaveApi } from './leave_my.js?v=2027.01.02-5';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2027.01.02-5';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import * as NT from './night.js?v=2027.01.02-5';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
+import { setupMyWork } from './mywork.js?v=2027.01.02-6';
+import { makeLeaveApi } from './leave_my.js?v=2027.01.02-6';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.02-6';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import * as NT from './night.js?v=2027.01.02-6';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
+import * as FN from './fin.js?v=2027.01.02-6';   // 🎆 오늘 정비 끝 「밤바다 불꽃」 + 키 반납 (1/2)
 import { mountWeather } from './weather.js?v=1';
-import { setupVoc } from './voc.js?v=2027.01.02-5';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupVoc } from './voc.js?v=2027.01.02-6';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2027.01.02-5';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2027.01.02-5';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2027.01.02-5';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2027.01.02-5';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2027.01.02-5';
-import { setupClock } from './clockui.js?v=2027.01.02-5';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2027.01.02-5';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2027.01.02-5';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2027.01.02-5';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.02-6';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.02-6';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.02-6';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.02-6';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.02-6';
+import { setupClock } from './clockui.js?v=2027.01.02-6';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.02-6';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.02-6';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.02-6';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
 NT.bars();   // 휴대폰 위아래 표시줄 자리
-const APP_VER = '2027.01.02-5';
+const APP_VER = '2027.01.02-6';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -444,15 +445,7 @@ function confetti() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 2800);
   setTimeout(() => play('fin'), 300);
 }
-function finCard(m, t) {
-  const o = document.querySelector('.fincard'); if (o) o.remove();
-  const box = document.createElement('div'); box.className = 'fincard'; box.setAttribute('role', 'status');
-  const md = today.slice(5).replace('-', '.');
-  box.innerHTML = '<div class="fc"><span class="gold-seal"><i>' + md + '</i><b>오늘 끝</b></span><span class="fn">' + t + '실</span><b class="ft">오늘 정비 끝!</b><span class="fs">' + esc(m.name) + ' 님, 정말 수고하셨어요. 푹 쉬세요.</span><button class="big" data-fin-x="1">닫기</button></div>';
-  const close = () => { box.classList.add('out'); setTimeout(() => { box.remove(); update(); }, 260); };   // 닫히면 바로 반납 창 (11/19)
-  box.addEventListener('click', close);
-  document.body.appendChild(box); setTimeout(close, 5200);
-}
+function finCard(m, t) { FN.party({ n: t, name: esc(m.name), html: keyOn() && keyNotRet().length ? gateHtml() : '', done: update }); setTimeout(() => play('fin'), 300); }   // 1/2 소장님: 색종이 · 카드 대신 밤바다 불꽃
 let note = '', noteUntil = 0;
 function say(msg) { note = msg; noteUntil = Date.now() + 8000; drawSync(); }
 function drawSync() {
@@ -853,7 +846,7 @@ function cheer(m, d, t, rem, bump, myPend, prev) {
   if (rem !== 0) delete finArmed[k];
   if (finArmed[k] && !myPend) {
     delete finArmed[k];
-    if (!shown['fin' + k] && lsGet('rm_fin_' + k) !== '1') { shown['fin' + k] = 1; lsSet('rm_fin_' + k, '1'); confetti(); finCard(m, t); }
+    if (!shown['fin' + k] && lsGet('rm_fin_' + k) !== '1') { shown['fin' + k] = 1; lsSet('rm_fin_' + k, '1'); finCard(m, t); }
     return;
   }
   if (bump && rem > 0 && t >= 4 && d * 2 >= t && !shown['half' + k] && lsGet('rm_half_' + k) !== '1') { shown['half' + k] = 1; lsSet('rm_half_' + k, '1'); toast('절반 왔어요! 힘내세요'); setTimeout(() => play('half'), 350); }
@@ -1775,34 +1768,36 @@ function retLines() {
 // [아직 일이 남았어요] = 30분 동안 걷음 (앱을 다시 열면 다시 뜸). 객실이 새로 생기면(남은 객실 > 0) 저절로 사라짐
 let gatePeek = 0, gateT = 0;
 function keyNotRet() { const R = K.latestRet(keyRet); return keyGot().filter(d => !R[d.maid + '|' + d.floor]); }
+function gateHtml() {
+  const c = keyCfg || {}, lost = (c.lostText == null ? RET_LOST : String(c.lostText)).replace(/^🧳\s*/u, ''), R = K.latestRet(keyRet), all = !keyNotRet().length;
+  return '<h3>' + (all ? '키를 모두 반납했어요' : '키를 사무실에 반납해 주세요') + '</h3><p>' + (all ? '조심히 들어가세요.' : '실제로 반납한 뒤 눌러 주세요.') + '</p><div class="fin-ks">' +
+    keyGot().map(d => { const r = R[d.maid + '|' + d.floor]; return '<div class="fin-k' + (r ? ' ok' : '') + '"><b>' + d.floor + '층 ' + esc(K.KEY_LABEL[d.key] || d.key) + '</b>' + (r ? '<em>' + NT.ic('ck') + '반납 ' + keyTime(r) + '</em>' : '<button data-gateone="' + d.floor + '">반납</button>') + '</div>'; }).join('') + '</div>' +
+    (lost.trim() ? '<p class="fin-l">' + esc(lost) + '</p>' : '') + (all ? '<button class="fin-x" data-gateclose="1">레포트 보기</button>' : '<button class="fin-x" data-gatepeek="1">아직 일이 남았어요</button>');
+}
 function keyGate(allDone) {
   const need = keyOn() && allDone && keyNotRet().length > 0;
-  let el = document.getElementById('keygate');
-  const k = 'rm_alldone_' + today + '|' + me;
-  if (keyOn() && !allDone && me) { gatePeek = 0; lsSet(k, null); }   // 객실이 다시 남으면(완료 취소 · 추가) 처음으로 → 다시 다 끝내면 약 5초 뒤 또 뜸
-  if (!need) { if (el) el.remove(); document.body.classList.remove('gated'); return; }
+  const k = 'rm_alldone_' + today + '|' + me, gone = () => { FN.close(); document.body.classList.remove('gated'); };
+  if (keyOn() && !allDone && me) { gatePeek = 0; lsSet(k, null); }   // 객실이 다시 남으면(완료 취소 · 추가) 처음으로 → 다시 다 끝내면 또 뜸
+  if (!need) {
+    if (allDone && (FN.busy() || FN.ending())) { document.body.classList.remove('gated'); return; }   // 불꽃 · 마지막 인사 중
+    if (allDone && FN.sheetOn() && keyGot().length) { FN.finish(gateHtml(), 4000); document.body.classList.remove('gated'); return; }   // 마지막 키 반납 → 인사 뒤 닫힘
+    gone(); return;
+  }
   let since = Number(lsGet(k) || 0); if (!since) { since = Date.now(); lsSet(k, String(since)); }
-  // '오늘 정비 끝' 카드가 닫히면(확인 누름 · 5초 자동) 바로 점점 흐려지며 뜸 (11/19 사용자: 2초 안에). 카드가 없으면 1.2초 뒤
-  const fin = !!document.querySelector('.fincard'), wait = since + 1200 - Date.now();
-  if (wait > 0 || fin) { clearTimeout(gateT); gateT = setTimeout(update, Math.max(wait, 0) + (fin ? 600 : 100)); }
-  const show = wait <= 0 && !fin && gatePeek < Date.now() && !(dlg && dlg.kind !== 'keyret');
-  if (!show) { if (el) el.remove(); document.body.classList.remove('gated'); return; }
-  const L = keyNotRet(), c = keyCfg || {}, lost = c.lostText == null ? RET_LOST : String(c.lostText);
-  const html = '<div class="kg"><span class="kgi">🎉</span><b class="kgt">축하드려요! 곧 퇴근이에요</b>' +
-    '<p>잊지 마시고 키를 <b>사무실에 실제로 반납한 뒤</b><br>키마다 [반납 완료]를 눌러 주세요.</p>' +
-    '<div class="kgk">' + keyGot().map(d => { const r = K.latestRet(keyRet)[d.maid + '|' + d.floor];
-      return '<div class="kgr' + (r ? ' on' : '') + '"><b>🔑 ' + d.floor + '층 ' + esc(K.KEY_LABEL[d.key]) + '</b>' + (r ? '<span>✔ 반납 ' + keyTime(r) + '</span>' : '<button data-gateone="' + d.floor + '">반납 완료</button>') + '</div>'; }).join('') + '</div>' + (lost.trim() ? '<p class="kgl">' + esc(lost) + '</p>' : '') +
-    '<button class="kgp" data-gatepeek="1">아직 일이 남았어요 · 레포트 보기</button></div>';
-  if (!el) { el = document.createElement('div'); el.id = 'keygate'; el.className = 'keygate fresh'; document.body.appendChild(el); setTimeout(() => el.classList.remove('fresh'), 1000); }
-  if (el.innerHTML !== html) el.innerHTML = html;
+  // 불꽃이 끝나면(누르면 바로) 같은 화면 아래에서 반납 칸이 올라옴. 불꽃이 없으면(앱을 다시 열었을 때) 1.2초 뒤
+  if (FN.busy()) return;
+  const wait = since + 1200 - Date.now();
+  if (wait > 0) { clearTimeout(gateT); gateT = setTimeout(update, wait + 100); }
+  if (!(wait <= 0 || FN.sheetOn()) || gatePeek >= Date.now() || (dlg && dlg.kind !== 'keyret')) { gone(); return; }
+  const m = data.maids[0];
+  FN.sheet({ n: totalUnits(m), name: esc(m.name), html: gateHtml() });
   document.body.classList.add('gated');
 }
 function keyRetOne(f) {
   const L = keyNotRet().filter(d => d.floor === f); if (!L.length) return;
-  const last = keyNotRet().length === L.length;
   L.forEach(d => { S.add('days/' + today + '/keyret', { floor: d.floor, maid: d.maid, on: true, at: S.SERVER_TIME, clientAt: new Date(), uid: user.uid }).done
     .catch(e => { report('키 반납', d.floor + '층 ' + (e && e.code || '') + ' ' + (e && e.message || e)); say(d.floor + '층 반납 표시가 저장되지 않았어요. ' + errText(e)); }); });
-  vibe(40); play('stamp'); toast(last ? '키 반납 완료! 수고하셨어요' : f + '층 키 반납 완료'); update();
+  vibe(40); play('stamp'); update();
 }
 // ---------- 다음 근무 날 안내: 지난번(최근 7일 중 키를 가져간 마지막 날) [키 반납했어요]를 안 눌렀으면 맨 위에 한 번
 let keyPast = null, keyPastAsked = '';
@@ -1856,6 +1851,7 @@ function keyReason(d) { return d.reason === '기타' ? ('기타' + (String(d.etc
 function keyClick(at) {
   if (!keyOn()) return false;
   const g1 = at('[data-gateone]'); if (g1) { keyRetOne(Number(g1.getAttribute('data-gateone'))); return true; }
+  if (at('[data-gateclose]')) { FN.close(); return true; }
   if (at('[data-gatepeek]')) { gatePeek = Date.now() + 30 * 60000; setTimeout(update, 30 * 60000 + 500); update(); toast('30분 뒤에 다시 알려 드릴게요'); return true; }
   if (at('[data-keypastx]')) { lsSet(keyPastKey(), '1'); update(); return true; }
   const room = dlg && dlg.room;
