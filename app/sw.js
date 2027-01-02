@@ -11,6 +11,8 @@ self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const keys = await caches.keys();
   await Promise.all(keys.filter(k => k.indexOf('rm-shell-') === 0 && k !== CACHE).map(k => caches.delete(k)));
+  // 2027-01-02: 「이 sw 는 받은 표시를 남긴다」 + 언제부터 → 앱(push.js)은 이때부터 온 알림만 「못 받음」으로 셈
+  try { const c = await caches.open('rm-push-sw'), k = new URL('__sw/2', self.registration.scope).href; if (!(await c.match(k))) await c.put(k, new Response(String(Date.now()))); } catch (_) {}
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', e => {
@@ -62,7 +64,7 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     let quiet = false;
     // 12/30 받은 표시: 서버가 붙인 번호(sid)를 휴대폰에 적어 둠 → 앱(push.js)이 서버 「보낸 목록」과 견줘 못 받은 것을 찾음
-    if (d.sid) try { const c = await caches.open('rm-push'); await c.put(new URL('__got/' + d.sid, self.registration.scope).href, new Response('1')); const k = await c.keys(); await Promise.all(k.slice(0, -40).map(x => c.delete(x))); } catch (_) {}
+    if (d.sid) try { const c = await caches.open('rm-push'); await c.put(new URL('__got/' + d.sid, self.registration.scope).href, new Response('1')); const k = await c.keys(); await Promise.all(k.slice(0, -40).map(x => c.delete(x))); (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(x => x.postMessage({ rmGot: 1 })); } catch (_) {}   // rmGot: 열려 있는 앱이 경고를 바로 지움
     if (d.tag !== 'rm-test') {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       if (all.some(c => c.visibilityState === 'visible' && new URL(c.url).pathname.indexOf(SCOPE) === 0)) { if (!APPLE) return; quiet = true; }
