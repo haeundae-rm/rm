@@ -1,6 +1,6 @@
 // 내 근무 · 연차 신청 (새 앱) — 화면은 옛 앱 MyWork.html 그대로
 // 2026-11-18: 서버를 Apps Script 에서 Firebase 로 (leave_my.js). 4자리 비밀번호 없앰 → 소장님이 허브 '연차 관리 → 휴대폰 승인'에서 승인한 휴대폰만 열림
-import { workStat, HOL } from './workstat.js?v=2027.01.02-4';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
+import { workStat, HOL } from './workstat.js?v=2027.01.02-5';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
 export function setupMyWork(ctx) {
   const { esc, lsGet, lsSet, toast, vibe } = ctx;
   const $ = s => document.querySelector(s);

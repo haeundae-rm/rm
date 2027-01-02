@@ -307,7 +307,7 @@
   css.textContent = [
     'body.sb-lock{overflow:hidden}',
     '.sb{--sbm:var(--brand,var(--navy,#1D3A6E));position:fixed;inset:0;z-index:60;background:var(--bg,#F4F6F9);color:var(--ink,#111827);overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:inherit}',
-    '.sb-in{max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 120px}',
+    '.sb-in{max-width:720px;margin:0 auto;padding:calc(10px + var(--sat)) 16px 120px}',
     '.sb-head{display:flex;align-items:center;justify-content:space-between;padding:6px 0 10px}.sb-head h2{margin:0;font-size:20px}',
     '.sb-x{width:44px;height:44px;border:0;border-radius:12px;background:var(--tile,#EEF1F5);color:var(--ink,#111827);font-size:18px;cursor:pointer}',
     '.sb-sec{background:var(--surface,#fff);border-radius:18px;padding:14px 16px;margin:0 0 12px;box-shadow:var(--shadow,0 2px 10px rgba(0,0,0,.06))}',

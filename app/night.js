@@ -56,3 +56,21 @@ export function tabsHtml(offNew) {
   const b = (id, k, name, at, cls) => '<button data-tab="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + at + '>' + ic(k) + '<span>' + name + '</span>' + (id === 'off' && offNew ? '<span class="dot" aria-label="새로 나온 휴무가 있어요"></span>' : '') + '</button>';
   return b('home', 'clean', '오늘 정비', '') + b('lost', 'bag', '습득물', ' data-lostbtn="1"') + b('off', 'cal', '내 휴무', ' data-off="open"') + b('work', 'work', '내 근무', ' data-mw="open"', 'mw-btn') + b('lunch', 'bowl', '점심', ' data-lunch="1"');
 }
+
+// ---------- 휴대폰 위아래 표시줄 (1/2 소장님 「가려지거나 하진 않겠지?」)
+//   홈 화면에 설치한 안드로이드 크롬은 화면을 표시줄 밑까지 그려 놓고 자리 크기를 0 으로 알려 줄 때가 있음 (11/22 습득물 화면이 이렇게 가려졌음)
+//   화면이 휴대폰 전체 높이인데 자리가 0 이면 직접 비움: 위 34px · 아래 48px(단추 세 개 줄). 제대로 알려 주면 그 값을 그대로 씀
+export function bars() {
+  if (!/Android/i.test(navigator.userAgent) || window.top !== window) return;
+  const root = document.documentElement, pr = document.createElement('i');
+  pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(pr);
+  const look = () => {
+    const gap = screen.height - innerHeight; if (gap > 120) return;   // 자판이 올라온 동안은 그대로 (주소 줄이 있는 인터넷 창도 여기)
+    const c = getComputedStyle(pr), full = gap < 44 && matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+    root.style.setProperty('--satx', full && !parseFloat(c.paddingTop) ? '34px' : '0px');
+    root.style.setProperty('--sabx', full && !parseFloat(c.paddingBottom) ? '48px' : '0px');
+  };
+  look(); [500, 2000].forEach(t => setTimeout(look, t));
+  addEventListener('resize', () => setTimeout(look, 100)); document.addEventListener('visibilitychange', look);
+}
