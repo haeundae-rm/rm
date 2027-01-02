@@ -94,6 +94,7 @@ body:not(.adm) .pick h2{font-weight:700}body:not(.adm) .names button{font-weight
 .n-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;word-break:keep-all;overflow-wrap:anywhere}.n-m>b{font-size:16px;font-weight:600;line-height:1.35;color:var(--c)}.n-m>small,.n-m .nt{font-size:14.5px;font-weight:400;line-height:1.45;color:#3F4B5E}
 .n-r .pr{--c:#B4500A}.n-r .la{--c:#6D3FC0}.n-r .go{--c:#2C7337}.n-r .gr{--c:#BC3528}.n-r .dt{--c:#0F6A5C}
 .n-r .tags{gap:5px;margin:2px 0}.n-r .tag:not(.dk){background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c)}.n-r .tag{font-size:13.5px;font-weight:600;border-radius:8px;padding:2px 8px}
+.n-r .tag.lin{background:#E1F2EE;color:#0E5F55;font-size:15px;padding:3px 9px 3px 7px}
 .n-r .nt .imp{font-size:15px;font-weight:700}.n-r .nt .gin{border-width:1.5px;font-size:14px;font-weight:700;padding:1px 7px}
 .n-m .n-sw{color:#17305A}.n-m .n-pd{color:#8A5A00}
 .n-e{flex:none;text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}.n-e b{display:block;font-size:16px;font-weight:600;color:#B4500A}.n-e.late b{color:#BC3528}
