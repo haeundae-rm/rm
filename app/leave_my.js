@@ -3,7 +3,7 @@
 // 본인 확인: 비밀번호 대신 관리자가 승인한 휴대폰 (leave_dev/{uid}.pids = 볼 수 있는 사람: 본인 + 2인 1조 짝). 규칙이 막아 줌
 // 근무 달력: 옛 '배정기록' 탭에서 옮긴 달(leave_work) + 그 뒤 날짜는 정비 기록(days/{날짜}/plans · recs)에서 셈. 지난 날짜는 휴대폰에 기억
 import * as L from './leave.js';
-import { mergePub } from './workstat.js?v=2027.01.01-3';
+import { mergePub } from './workstat.js?v=2027.01.02-1';
 
 export function makeLeaveApi(S, uidOf) {
   const R2 = n => L.r1(n);
