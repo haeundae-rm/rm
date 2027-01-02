@@ -1007,3 +1007,6 @@ body.adm .top .wx,body.adm .top .wx small{color:#fff}
 .mebar.fill.tight .mrow>*{padding:4px 3px;font-size:13px;letter-spacing:-.4px}
 .mebar.fill.tight,.mebar.fill.tight .mrow{gap:5px}
 .mebar.fill.flow .mrow{display:contents}
+/* 🧺 VIP 린넨 별도 회수 (1/2): 목록 = 옅은 딱지, 객실을 누르면 옅은 띠 */
+.tag.lin{display:inline-flex;align-items:center;gap:5px;background:#E1F2EE;color:#0E5F55;border-radius:8px;padding:3px 9px 3px 7px;font-size:15px;font-weight:700;white-space:nowrap}.lin-i{width:17px;height:17px;flex:none}
+.linb{display:flex;align-items:center;gap:10px;background:#E1F2EE;color:#0E5F55;border-radius:14px;padding:13px 16px;font-size:19px;font-weight:700;letter-spacing:-.02em}.linb .lin-i{width:24px;height:24px}
