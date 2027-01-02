@@ -10,7 +10,7 @@ const CSS = `
 .bd canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bd .bd-st{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:bdtw 2.4s ease-in-out infinite}
 @keyframes bdtw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.4)}}
-.bd .bd-in{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:28px 20px calc(28px + env(safe-area-inset-bottom));box-sizing:border-box;gap:6px}
+.bd .bd-in{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:28px 20px calc(28px + var(--sab));box-sizing:border-box;gap:6px}
 .bd .bd-hb{font-size:15px;letter-spacing:.32em;color:#FFD86B;font-weight:700;opacity:0;animation:bdup .9s .3s forwards}
 .bd .bd-nm{font-size:40px;font-weight:900;line-height:1.25;margin:4px 0 0;min-height:50px;text-shadow:0 0 18px rgba(255,214,107,.55)}
 .bd .bd-nm span{display:inline-block;opacity:0;transform:translateY(14px) scale(.7);animation:bdch .55s cubic-bezier(.2,1.6,.4,1) forwards}
@@ -26,7 +26,7 @@ const CSS = `
 .bd button{font:inherit;border:0;border-radius:999px;cursor:pointer}
 .bd .bd-go{margin-top:14px;padding:16px 30px;font-size:19px;font-weight:800;color:#3a1d00;background:linear-gradient(180deg,#FFE58F,#FFB547);box-shadow:0 6px 24px rgba(255,181,71,.45);opacity:0;animation:bdup .8s forwards,bdpu 1.6s 2s ease-in-out infinite}
 @keyframes bdpu{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-.bd .bd-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;padding:8px 12px;font-size:13px;color:#CFC8F5;background:rgba(255,255,255,.08)}
+.bd .bd-skip{position:absolute;top:calc(12px + var(--sat));right:14px;padding:8px 12px;font-size:13px;color:#CFC8F5;background:rgba(255,255,255,.08)}
 .bd .bd-msg{font-size:17px;line-height:1.6;word-break:keep-all;color:#fff;max-width:330px;opacity:0;animation:bdup 1s forwards}
 .bd .bd-hide{display:none}
 @media (prefers-reduced-motion:reduce){.bd .bd-st,.bd .bd-fl,.bd .bd-glow,.bd .bd-go{animation:none}.bd .bd-nm span,.bd .bd-hb,.bd .bd-sub,.bd .bd-cake,.bd .bd-msg,.bd .bd-go{opacity:1;animation:none;transform:none}}

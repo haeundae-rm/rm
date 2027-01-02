@@ -4,13 +4,13 @@
 body:not(.adm){--f-body:"Pretendard Variable",Pretendard,Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-num:var(--f-body);
   --bg:#F4F5F8;--ink:#161F2E;--muted:#566174;--line:#E1E5EB;--navy:#10233F;--accent:#17305A;--shadow:none;
   --n-sky:radial-gradient(520px 320px at 92% -8%,#2D4B7C 0,transparent 70%),linear-gradient(180deg,#0A1830,#142C50);--tabh:0px;background:var(--bg);letter-spacing:-.01em;overflow-x:hidden;overflow-x:clip}
-body.n-tabs{--tabh:calc(62px + env(safe-area-inset-bottom))}
+body.n-tabs{--tabh:calc(62px + var(--sab))}
 .n-i{width:22px;height:22px;flex:none;display:block}
 /* 휴대폰 맨 위 상태줄(시계) 자리: 내려도 늘 남색 */
-body:not(.adm)::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#0A1830;z-index:24}
+body:not(.adm)::after{content:"";position:fixed;left:0;right:0;top:0;height:var(--sat);background:#0A1830;z-index:24}
 
 /* ---------- 위 줄 */
-body:not(.adm) .top{position:relative;z-index:3;background:var(--n-sky);color:#fff;border:0;border-radius:0 0 28px 28px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:calc(16px + env(safe-area-inset-top)) max(20px,calc(50% - 360px)) 16px}
+body:not(.adm) .top{position:relative;z-index:3;background:var(--n-sky);color:#fff;border:0;border-radius:0 0 28px 28px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:calc(16px + var(--sat)) max(20px,calc(50% - 360px)) 16px}
 body.nb-hero:not(.adm) .top{background:none;border-radius:0;padding-bottom:0}
 body.nb-me .top .top-row{display:none}
 body:not(.adm) .top h1,body:not(.adm) .top .wx{color:#fff}body:not(.adm) .top h1{font-size:19px;font-weight:700}body:not(.adm) .top .date,body:not(.adm) .top .wx small{color:rgba(255,255,255,.72)}
@@ -108,7 +108,7 @@ body:not(.adm) .foot{font-size:13px}
 @media (max-width:379px){.n-no{width:64px;font-size:25px}.n-r{gap:10px;padding-inline:14px}.n-hero .sum-ch{font-size:16px;letter-spacing:-.02em}.n-duo.two .n-key{margin-left:8px;padding-left:12px}.n-key span{gap:0 9px}.n-num{font-size:84px}.n-me b{font-size:19px}body:not(.adm) .n-bar .tbtn{padding:0 5px;font-size:13.5px;letter-spacing:-.03em}body:not(.adm) .n-bar .nbtn.ask,body:not(.adm) .n-bar .nbtn.off{padding:0 9px}body:not(.adm) .n-bar .snd-btn{min-width:40px}}
 
 /* ---------- 아래 고정 메뉴 */
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:none;justify-content:center;background:#fff;border-top:1px solid #E1E5EB;padding:0 max(6px,calc(50% - 300px)) env(safe-area-inset-bottom)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;display:none;justify-content:center;background:#fff;border-top:1px solid #E1E5EB;padding:0 max(6px,calc(50% - 300px)) var(--sab)}
 body.n-tabs #tabs{display:flex}body.n-page #tabs{z-index:30}
 #tabs button{position:relative;flex:1;min-width:0;min-height:0;height:61px;margin:0;padding:3px 0 0;border:0;border-radius:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 13px/1.2 var(--f-body);letter-spacing:-.02em;color:#5B6678;white-space:nowrap;cursor:pointer}
 #tabs button[aria-current]{color:#10233F;font-weight:700}#tabs button[aria-current]::before{content:"";position:absolute;top:-1px;width:28px;height:3px;border-radius:0 0 3px 3px;background:#C79A3B}
@@ -118,7 +118,7 @@ body:not(.adm) .toast{bottom:calc(20px + var(--tabh));background:#10233F;font-we
 
 /* ---------- 작은 창 */
 body:not(.adm) .scrim{background:rgba(8,18,36,.55)}
-body:not(.adm) .panel{border-radius:26px 26px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+body:not(.adm) .panel{border-radius:26px 26px 0 0;padding:22px 20px calc(20px + var(--sab))}
 body:not(.adm) .panel h3{font-size:20px;font-weight:700;letter-spacing:-.02em}body:not(.adm) .panel .rno{font-size:52px;font-weight:300;letter-spacing:-.05em;line-height:1;margin-left:-2px}
 body:not(.adm) .panel .info{background:none;border-radius:0;padding:0}body:not(.adm) .panel .info .nt{font-weight:500}
 body:not(.adm) .chk{gap:0}body:not(.adm) .chk .it{border:0;border-bottom:1px solid #E9ECF1;border-radius:0;padding:12px 0}body:not(.adm) .chk .it b{font-weight:600;min-width:66px}body:not(.adm) .chk .it span{font-size:15px;color:#3A4557;word-break:keep-all}
@@ -129,7 +129,7 @@ body:not(.adm) .panel .acts button{border:0;background:#F2F4F7;border-radius:14p
 
 /* ---------- 아래 메뉴로 들어간 화면: 같은 남색 머리 · 흰 칸 · 얇은 큰 숫자 (아래 메뉴는 그대로 보임) */
 .mw,.lf{bottom:var(--tabh);background:var(--bg);color:var(--ink);letter-spacing:-.01em}
-.mw-top,.lf .lf-top{background:var(--n-sky);border-radius:0 0 28px 28px;padding:calc(18px + env(safe-area-inset-top)) max(20px,calc(50% - 300px)) 20px}
+.mw-top,.lf .lf-top{background:var(--n-sky);border-radius:0 0 28px 28px;padding:calc(18px + var(--sat)) max(20px,calc(50% - 300px)) 20px}
 .mw-top b,.lf-top b{font-size:20px;font-weight:700;letter-spacing:-.02em}
 .mw-top button{border:0;background:rgba(255,255,255,.13);min-height:40px;font-weight:600;font-size:14px}
 .mw-who{background:none;border:0;max-width:640px;width:100%;margin:0 auto;padding:14px 16px 0}.mw-who button{border:0;background:#fff;font-weight:600;border-radius:14px}
@@ -156,6 +156,8 @@ body:not(.adm) .panel .acts button{border:0;background:#F2F4F7;border-radius:14p
 .n-lunch .lunchl li{padding:11px 0;border-color:#E9ECF1;font-size:16px}.n-lunch .lunchl b{font-weight:500}.n-lunch .lbox.on .lunchl b{font-size:19px;font-weight:600;letter-spacing:-.02em}.n-lunch .lbox:not(.on) .lunchl li{padding:7px 0}.n-lunch .lunchl small{color:var(--muted)}.n-lunch .lnone{color:var(--muted);margin:8px 0 0}
 /* 습득물 */
 .lf{z-index:25}.lf .lf-x{min-width:44px;min-height:40px;border-radius:99px;font-size:18px;font-weight:500}.lf .lf-body{padding:18px 16px 28px}
+/* 아래 메뉴가 숨는 동안(신청서 쓰는 중 · 글자 치는 중)에는 화면이 맨 아래까지 오므로 표시줄 자리만큼 더 비움 */
+body:not(.n-tabs) .lf .lf-body,body:not(.n-tabs) .mw .mw-body{padding-bottom:calc(28px + var(--sab))}
 .lf h3{font-weight:700;letter-spacing:-.02em}.lf-rooms button{border:0;border-radius:18px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}.lf-rooms button small{font-weight:500;letter-spacing:0}.lf-rooms button.last{background:#10233F;color:#fff}.lf-rooms button.last small{color:#E3BE74}.lf-rooms button.ai{box-shadow:inset 0 0 0 2px #C79A3B}
 .lf-alt button,.lf-sub{border:0;font-weight:600;color:#17305A;border-radius:14px}.lf-go{background:#10233F;font-weight:700;border-radius:17px}.lf-kakao{font-weight:700}
 .lf-add{border:1.5px dashed #C4CCD8}.lf-add span,.lf-ai,.lf-f,.lf-ck{font-weight:600}.lf-f input{border-width:1px;font-weight:600}.lf-cats button{border:0;font-weight:600}.lf-cats button[aria-pressed="true"]{background:#10233F}.lf-grade{border:0;background:#fff;border-radius:16px;padding:14px}.lf-wait{border-width:1px;font-weight:600}.lf-num input{border-width:1.5px;font-weight:600}

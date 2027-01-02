@@ -3,7 +3,7 @@
 //   이 파일은 관리자가 단추를 누를 때만 받음 (app.js openMaidView)
 const CSS = `
 #mview{position:fixed;inset:0;z-index:90;background:#E7ECF3;color:#111827;display:flex;flex-direction:column;font-family:var(--f-body)}
-#mview .mvb{flex:none;background:var(--navy);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mview .mvb{flex:none;background:var(--navy);color:#fff;padding:calc(8px + var(--sat)) 14px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #mview .mvb>b{font-size:16px;margin-right:4px}
 #mview button,#mview select{font:700 14px var(--f-body);min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:0 12px;cursor:pointer}
 #mview select{background:#fff;color:#111827;min-width:150px}

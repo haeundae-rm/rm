@@ -56,7 +56,7 @@
     if (tEl) tEl.remove(); clearTimeout(tH);
     const bad = o.bad != null ? o.bad : BAD.test(String(msg));
     const el = document.createElement('div'); el.className = 'uit' + (bad ? ' bad' : ''); el.setAttribute('role', bad ? 'alert' : 'status');
-    el.textContent = String(msg == null ? '' : msg); el.style.bottom = 'calc(' + (o.bottom || 24) + 'px + env(safe-area-inset-bottom))';
+    el.textContent = String(msg == null ? '' : msg); el.style.bottom = 'calc(' + (o.bottom || 24) + 'px + var(--sab,env(safe-area-inset-bottom)))';
     document.body.appendChild(el); tEl = el;
     if (bad) el.onclick = () => { el.remove(); if (tEl === el) tEl = null; };   // 실패는 눌러야 닫힘
     else tH = setTimeout(() => { el.remove(); if (tEl === el) tEl = null; }, o.ms || 2600);
