@@ -2,9 +2,9 @@
 //   [🧳 습득물] → 카메라 → 내 객실 버튼 한 번 (🎤 말하기 · 번호 입력 · 복도는 예비) → AI가 품목 · 분류 → 접수 카드 이미지 → [카카오톡으로 공유]
 //   저장: lost/{id} (대장 한 줄) + lost_img/{id} (사진, 대장에서 볼 때만 읽음). 허브 '🧳 습득물 관리대장'이 오더테이커 대장을 대신함 (규칙 v27)
 //   카톡은 웹에서 특정 방으로 바로 못 보냄 → 휴대폰 공유 창 → 카카오톡 → 룸메이드 단톡방 (단톡방을 맨 위에 고정해 두면 한 번)
-import { readLost, setCfg, CATS } from './lostai.js?v=2027.01.02-3';
-import { grade } from './lostgrade.js?v=2027.01.02-3';   // 🏷 12/5 소장님 분류 기준 (경찰 인계 / 사전 연락 필요)
-import { openLostCam, closeLostCam, camOk } from './lostcam.js?v=2027.01.02-3';   // 📷 앱 안 카메라 (안내 띠)
+import { readLost, setCfg, CATS } from './lostai.js?v=2027.01.02-4';
+import { grade } from './lostgrade.js?v=2027.01.02-4';   // 🏷 12/5 소장님 분류 기준 (경찰 인계 / 사전 연락 필요)
+import { openLostCam, closeLostCam, camOk } from './lostcam.js?v=2027.01.02-4';   // 📷 앱 안 카메라 (안내 띠)
 
 const MAXP = 3;
 const PLACE = { 귀중품: '귀중품 보관함', 음식: '습득물 냉장고', 파손주의: '파손주의 보관함' };
@@ -228,7 +228,7 @@ export function setupLost(ctx) {
   function draw() {
     const el = $('#sheet');
     if (!L || !ctx.dlg() || ctx.dlg().kind !== 'lost') return;
-    let h = '<div class="lf"><div class="lf-top"><b>🧳 습득물 접수</b><button class="lf-x" data-lf="close" aria-label="닫기">✕</button></div><div class="lf-body">';
+    let h = '<div class="lf"><div class="lf-top"><b>습득물 접수</b><button class="lf-x" data-lf="close" aria-label="닫기">✕</button></div><div class="lf-body">';
     const thumbs = '<div class="lf-ph">' + L.photos.map((p, i) => '<div><img src="' + p.url + '" alt="사진 ' + (i + 1) + '">' + (L.photos.length > 1 && L.stage !== 'done' ? '<button data-lf="rmph" data-i="' + i + '" aria-label="사진 빼기">✕</button>' : '') + '</div>').join('') +
       (L.photos.length < MAXP && L.stage !== 'done' ? '<button class="lf-add" data-lf="more">📷<span>한 장 더</span></button>' : '') + '</div>';
     const aiLine = L.ai === 'busy' ? '<p class="lf-ai">🤖 사진을 읽는 중…</p>' : L.ai ? '<p class="lf-ai ok">🤖 ' + esc(L.ai.item || '') + ' · ' + esc(L.ai.cat) + '</p>' : L.photos.length ? '<p class="lf-ai">🤖 사진을 못 읽었어요 — 품목만 적어 주세요</p>' : '';
@@ -298,13 +298,12 @@ export function setupLost(ctx) {
     if (a === 'next') { L = null; pick(); return; }
   }
   async function close() {
-    if (L && L.stage === 'card' && !L.saved && !(await UI.ask('아직 접수 안 했어요. 닫을까요?'))) return;
+    if (L && L.stage === 'card' && !L.saved && !(await UI.ask('아직 접수 안 했어요. 닫을까요?'))) return false;
     try { if (rec) rec.abort(); } catch (e) {}
-    closeLostCam(); L = null; ctx.closeDlg();
+    closeLostCam(); L = null; ctx.closeDlg(); return true;
   }
   return {
-    btn: () => '<button class="tbtn lf-btn" data-lostbtn="1">🧳 습득물</button>',
-    pick, draw, click,
+    leave: close, pick, draw, click,
     back: () => { if (L && (L.stage === 'num' || L.stage === 'card')) { L.stage = 'room'; draw(); return true; } return false; },
     closed: () => { L = null; },
     _state: () => L

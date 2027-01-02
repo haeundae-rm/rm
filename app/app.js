@@ -1,22 +1,24 @@
 // 정비 레포트 새 앱 (Firebase) — 화면·동작은 지금 앱(Apps Script Index.html + 효과음)과 같게, 저장만 Firestore
 // 2026-10-31 Firebase 이전 4단계. 데이터 읽기·쓰기는 store.js 한 곳
 import * as S from './store.js';
-import { setupMyWork } from './mywork.js?v=2027.01.02-3';
-import { makeLeaveApi } from './leave_my.js?v=2027.01.02-3';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
-import { setupMyOff } from './myoff.js?v=2027.01.02-3';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
-import { setupVoc } from './voc.js?v=2027.01.02-3';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
+import { setupMyWork } from './mywork.js?v=2027.01.02-4';
+import { makeLeaveApi } from './leave_my.js?v=2027.01.02-4';   // 12/25: ?v 붙임 (내 휴무가 새 칸을 부름)
+import { setupMyOff } from './myoff.js?v=2027.01.02-4';   // 📅 내 휴무 · 전체 휴무 (2026-12-25) — 허브 스케줄에서 게시한 것
+import * as NT from './night.js?v=2027.01.02-4';   // 🌙 1/2 메이드 화면 「밤바다 한 판」
+import { mountWeather } from './weather.js?v=1';
+import { setupVoc } from './voc.js?v=2027.01.02-4';   // 11/26: ?v 붙임 (안 붙이면 고친 voc.js 대신 옛 파일을 계속 씀)
 import * as K from './keys.js';   // 🔑 플로어키 서명 (2026-11-19)
-import { setupDreq } from './dreq.js?v=2027.01.02-3';   // 🔔 더티 요청 (2026-11-21)
-import { setupLost } from './lost.js?v=2027.01.02-3';   // 🧳 습득물 접수 (2026-11-22)
-import { setupSync } from './rsync.js?v=2027.01.02-3';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
-import * as BD from './bday.js?v=2027.01.02-3';   // 🎂 생일 축하 화면 (2026-12-04)
-import * as FL from './floors.js?v=2027.01.02-3';
-import { setupClock } from './clockui.js?v=2027.01.02-3';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
-import { setupHeal } from './heal.js?v=2027.01.02-3';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
-import { setupPush } from './push.js?v=2027.01.02-3';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
-import './autoreload.js?v=2027.01.02-3';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
+import { setupDreq } from './dreq.js?v=2027.01.02-4';   // 🔔 더티 요청 (2026-11-21)
+import { setupLost } from './lost.js?v=2027.01.02-4';   // 🧳 습득물 접수 (2026-11-22)
+import { setupSync } from './rsync.js?v=2027.01.02-4';   // 11/27: ?v 붙임 (앱 정비보고서 연결)   // 📄 정비보고서 연결 (2026-11-21): 오더테이커 PC 엑셀 → 바뀐 방만 앱에
+import * as BD from './bday.js?v=2027.01.02-4';   // 🎂 생일 축하 화면 (2026-12-04)
+import * as FL from './floors.js?v=2027.01.02-4';
+import { setupClock } from './clockui.js?v=2027.01.02-4';   // 🕘 출퇴근 (2026-12-09) — 출근해야 객실 완료 · 퇴근 · 기록은 허브 「출퇴근 이력」   // 🛏 층별 담당 현황 보기 (2026-12-09) — 허브 floors/current 를 읽기만
+import { setupHeal } from './heal.js?v=2027.01.02-4';   // 🩹 배정을 못 받은 휴대폰 스스로 고치기 (2026-12-30)
+import { setupPush } from './push.js?v=2027.01.02-4';   // 🔔 서버 푸시 (2026-12-18) — 앱이 꺼져 있어도 퇴실 · 늦은 퇴실 · 우선정비 알림
+import './autoreload.js?v=2027.01.02-4';   // 🔄 쉬는 순간 자동 새로고침 (2026-11-26) — window.AutoReload
 
-const APP_VER = '2027.01.02-3';
+const APP_VER = '2027.01.02-4';
 // 관리자 = 보안 규칙 isAdmin 과 같은 목록 (UID 는 공개돼도 되는 값)
 const ADMINS = [
   { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', label: '소장', email: 'unieshaeundae+admin@gmail.com' },
@@ -483,7 +485,7 @@ function render() {
   if (!data) compute();   // 화면이 꺼져 있으면 휴대폰이 그리기 예약(requestAnimationFrame)을 미뤄서, 30초 시계가 계산보다 먼저 올 수 있음 (11/5 오류 기록)
   $('#date').textContent = data.label;
   const y = window.scrollY;
-  document.body.classList.toggle('adm', !!isAdm);
+  document.body.classList.toggle('adm', !!isAdm); document.body.classList.toggle('nb-me', !isAdm && !!me); document.body.classList.remove('nb-hero');
   { const h = document.querySelector('.top h1'), t = isAdm ? '객실 통합 관리 시스템' : '룸메이드 정비 레포트';   // 관리자 화면만 시스템 이름 (메이드 화면은 그대로)
     if (h && h.textContent !== t) h.textContent = t;
     const dt = isAdm ? '객실 통합 관리 시스템' : '정비 레포트'; if (document.title !== dt) document.title = dt; }
@@ -493,32 +495,53 @@ function render() {
   } else if (!me) { $('#bar').innerHTML = ''; renderPicker(); }
   else if (data.noPlan) {
     $('#bar').innerHTML = meBar();
-    $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + (connHtml() || '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>') + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + instHtml() + (connHtml() || '<div class="notice"><strong>오늘 배정은 아직 준비 중이에요.</strong><br>' + esc(data.label) + ' 배정은 오전 8시 30분에 올라와요.<br>화면을 켜 두면 올라오는 대로 객실이 자동으로 나타나요.</div>') + footHtml(false);
   } else {
     const m = data.maids[0] || null;
     $('#bar').innerHTML = meBar();
     if (m) renderMaid(m, false);
-    else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + (connHtml() || '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>') + FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+    else $('#main').innerHTML = bands() + CK.band(clkInfo(null, false)) + (connHtml() || '<div class="notice"><strong>오늘 ' + esc(meLabel()) + ' 님 배정 객실이 없어요.</strong><br>휴무이거나 배정이 아직 올라오지 않았어요.</div>') + footHtml(false);
   }
   if (isAdm || !me || data.noPlan || !data.maids[0]) keyGate(false);
   try { MW.inject(); } catch (e) { console.warn('내 근무 버튼', e); }
-  fitBar();
+  drawTabs(); NT.fit();
   window.scrollTo(0, y);
 }
-// 1/1 소장님: 위쪽 단추 빈틈없이 두 줄 — 윗줄 이름 · 공지(있을 때만) · 습득물 · 점심, 아랫줄 내 휴무 · 내 근무(점은 mywork.js 가 찍음) · 알림 · 소리
+// 🌙 1/2 소장님 「밤바다 한 판」: 위에는 이름 · 공지 · 알림 · 소리만, 습득물 · 내 휴무 · 내 근무 · 점심은 아래 고정 메뉴(drawTabs)로
+let wxTxt = '', wxOn = false;
 function meBar() {
-  return '<div class="mebar fill"><div class="mrow"><span class="mechip">' + esc(meLabel()) + ' 님</span>' + noticeBtn(me) + LF.btn() + lunchBtn() + '</div>' +
-    '<div class="mrow">' + OFF.btn() + '<button class="mw-btn" data-mw="open">내 근무</button>' + notifBtn() + sndBtn() + '</div></div>';
+  if (!wxOn) { wxOn = true; try { mountWeather(document.createElement('div'), v => { wxTxt = v.t; const e = document.getElementById('n-wx'); if (e) e.textContent = ', ' + wxTxt; return ''; }); } catch (e) {} }
+  return '<div class="mebar n-bar"><span class="n-me"><b>' + esc(meLabel()) + ' 님</b><small>' + esc(data.label) + '<i id="n-wx">' + (wxTxt ? ', ' + esc(wxTxt) : '') + '</i></small></span><span class="n-bt">' + noticeBtn(me) + notifBtn() + sndBtn() + '</span></div>';
 }
-// 두 줄에 안 들어가면(2인 1조 이름 + 공지, 글자를 크게 쓰는 휴대폰) 먼저 조금 좁히고, 그래도 넘치면 줄 구분을 풀어 단추 하나가 한 줄을 차지하지 않게
-function fitBar() {
-  const b = document.querySelector('.mebar.fill'); if (!b) return;
-  b.classList.remove('tight', 'flow');
-  const over = () => [...b.children].some(r => r.lastElementChild && r.lastElementChild.offsetTop > r.firstElementChild.offsetTop + 4);
-  if (over()) b.classList.add('tight');
-  if (over()) b.classList.add('flow');
+// 아래 고정 메뉴: 메뉴로 들어간 화면에서도 그대로 보이고, 다른 칸을 누르면 바로 그 화면으로. 작은 창 · 신청서 쓰는 중 · 글자 치는 중에는 숨김
+let tabsWas = '', typing = false;
+const pageOf = () => (dlg && NT.PAGE[dlg.kind]) || '';
+function drawTabs() {
+  let el = document.getElementById('tabs');
+  if (isAdm || !me || !data) { if (el) el.remove(); tabsWas = ''; document.body.classList.remove('n-tabs', 'n-page'); return; }
+  if (!el) { el = document.createElement('nav'); el.id = 'tabs'; el.setAttribute('aria-label', '메뉴'); document.getElementById('sheet').after(el); tabsWas = ''; }
+  const h = NT.tabsHtml(/class="dot"/.test(OFF.btn())); if (h !== tabsWas) { el.innerHTML = tabsWas = h; MW.inject(); }   // 바뀔 때만 다시 그림 (누르는 중에 단추가 사라지지 않게)
+  const pg = pageOf(), cur = pg || 'home'; el.querySelectorAll('button').forEach(b => { if (b.dataset.tab === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.body.classList.toggle('n-page', !!pg); document.body.classList.toggle('n-tabs', !typing && !(pg === 'work' && MW.forming()));
 }
-window.addEventListener('resize', fitBar);
+new MutationObserver(drawTabs).observe(document.getElementById('sheet'), { childList: true });
+const typ = e => e && e.matches && e.matches('textarea,input:not([type=checkbox]):not([type=date])') && !!e.closest('#sheet');
+document.addEventListener('focusin', e => { if (typ(e.target)) { typing = true; drawTabs(); } });
+document.addEventListener('focusout', () => setTimeout(() => { const t = typ(document.activeElement); if (t !== typing) { typing = t; drawTabs(); } }, 60));
+// 지금 열린 메뉴 화면을 닫음 (습득물은 접수 전이면 물어봄 → 안 닫으면 false)
+async function leavePage() {
+  const k = dlg && dlg.kind;
+  if (k === 'lost') return LF.leave();
+  if (k === 'mywork') { dlg = null; drawDlg(); MW.closed(); } else if (k === 'myoff') { dlg = null; drawDlg(); OFF.closed(); } else if (k === 'lunch') { dlg = null; drawDlg(); }
+  return true;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#tabs button'); if (!b) return;
+  const to = b.dataset.tab, now = pageOf() || 'home';
+  if (to === now) { e.stopImmediatePropagation(); if (to === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (to === 'off') OFF.back(); return; }
+  if (now === 'home') return;   // 여는 것은 각 화면이 받던 대로
+  e.stopImmediatePropagation(); leavePage().then(ok => { if (ok && to !== 'home') { const t = document.querySelector('#tabs [data-tab="' + to + '"]'); if (t) t.click(); } });
+}, true);
 function noticeBtn(name) {
   const list = name ? myNotices(name) : (data.notices || []);
   if (!list.length) return '';
@@ -618,8 +641,9 @@ function prioBand(m) {
   const L = prioMine(m); if (!L.length) return '';
   const go = L.filter(y => lsGet(prioKey(y[0], y[1]) + '_ok') !== '1'), by = {};
   L.forEach(y => { const k = y[1].until; (by[k] = by[k] || []).push(y[0]); });
-  const list = Object.keys(by).sort().map(k => '<b class="pt">' + esc(k) + '까지</b> ' + by[k].map(esc).join(' · ')).join('<br>');
-  return '<div class="priob' + (go.length ? ' go' : '') + '"><span class="vi">🟠</span><span class="vt"><b>우선정비 ' + L.length + '실 — 먼저 해 주세요</b>' + list +
+  const list = Object.keys(by).sort().map(k => '<b class="pt">' + esc(k) + '까지</b> ' + by[k].map(esc).join(', ')).join('<br>');
+  if (!go.length) return '';   // 확인한 뒤에는 위 시간 줄에 늘 보임 (1/2)
+  return '<div class="priob' + (go.length ? ' go' : '') + '"><span class="vi">🟠</span><span class="vt"><b>우선정비 ' + L.length + '실, 먼저 해 주세요</b>' + list +
     (go.some(y => lsGet('rm_po_chg_' + today + '_' + y[0]) === y[1].until) ? '<br><small>⏰ 시간이 바뀐 방이 있어요</small>' : '') + (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span>' + (go.length ? '<button data-priook="1">확인</button>' : '') + '</div>';
 }
 // 지정되거나 시간이 바뀐 순간: 소리 · 진동 · (허락했으면) 휴대폰 알림. 같은 방 · 같은 시각은 한 번만
@@ -643,12 +667,10 @@ function lateOf(room) { const r = lateDoc && lateDoc.date === today && lateDoc.r
 const lateKey = (room, l) => 'rm_lo_' + today + '_' + room + '_' + (l.outAt || 0);
 function lateMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x), x.room)).map(x => [x.room, lateOf(x.room)]).filter(y => y[1]); }
 function lateBand(m) {
-  const L = lateMine(m), wait = L.filter(y => !y[1].out && !y[1].duty), go = L.filter(y => y[1].out && lsGet(lateKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].outAt || 0) < 90 * 60000);
+  const L = lateMine(m), go = L.filter(y => y[1].out && lsGet(lateKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].outAt || 0) < 90 * 60000);
   let h = ''; const gd = go.filter(y => y[1].duty), gl = go.filter(y => !y[1].duty);
   if (gd.length) h += '<div class="xwnb"><span class="vi">🔔</span><span class="vt"><b>' + gd.map(y => esc(y[0]) + '호').join(', ') + ' 정비 가능</b>직원 퇴실을 확인했어요. 입실 전 벨, 노크 해 주세요</span><button data-lateok="1">확인</button></div>';
-  if (gl.length) h += '<div class="lateb go"><span class="vi">🔔</span><span class="vt"><b>' + gl.map(y => esc(y[0])).join(' · ') + '호 늦은 퇴실 손님이 퇴실하셨어요</b>정비 가능해요</span><button data-lateok="1">확인</button></div>';
-  if (wait.length) h += '<div class="lateb"><span class="vi">🟣</span><span class="vt"><b>늦은 퇴실 ' + wait.length + '실</b>' + wait.map(y => esc(y[0]) + (y[1].at ? ' (' + esc(y[1].at) + ')' : '')).join(' · ') + ' — 손님이 계세요. 퇴실되면 휴대폰이 울려요' +
-    (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span></div>';
+  if (gl.length) h += '<div class="lateb go"><span class="vi">🔔</span><span class="vt"><b>' + gl.map(y => esc(y[0])).join(', ') + '호 늦은 퇴실 손님이 퇴실하셨어요</b>정비 가능해요</span><button data-lateok="1">확인</button></div>';
   return h;
 }
 // ---------- 🟢 하비스 퇴실 알림 (12/17)
@@ -660,7 +682,7 @@ function xwnMine(m) { return (m ? m.rooms : []).filter(x => !recOf(recWho(m, x),
 function xwnBand(m) {
   const go = xwnMine(m).filter(y => !y[1].first && lsGet(xwnKey(y[0], y[1]) + '_ok') !== '1' && Date.now() - (y[1].at || 0) < 90 * 60000);
   if (!go.length) return '';
-  return '<div class="xwnb"><span class="vi">🟢</span><span class="vt"><b>' + go.map(y => esc(y[0])).join(' · ') + '호 퇴실</b>입실 전 벨, 노크 해 주세요' +
+  return '<div class="xwnb"><span class="vi">🟢</span><span class="vt"><b>' + go.map(y => esc(y[0])).join(', ') + '호 퇴실</b>입실 전 벨, 노크 해 주세요' +
     (('Notification' in window) && Notification.permission === 'default' ? '<br><button class="ln" data-latenotif="1">🔔 화면이 꺼져 있어도 알림 받기</button>' : '') + '</span><button data-xwnok="1">확인</button></div>';
 }
 function xwnCheck() {
@@ -698,15 +720,14 @@ function lunchOf(d) { const x = meals && meals.days && meals.days[d || today]; r
 function nextDay(d) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }
 const LDOW = ['일', '월', '화', '수', '목', '금', '토'];
 function lunchLab(d) { const t = new Date(d + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + ' (' + LDOW[t.getUTCDay()] + ')'; }
-function lunchBtn() { return lunchOf(today) || lunchOf(nextDay(today)) ? '<button class="tbtn" data-lunch="1">🍚 점심</button>' : ''; }
 function lunchBox(d, on) {
   const L = lunchOf(d);
   return '<div class="lbox' + (on ? ' on' : '') + '"><h4>' + (on ? '오늘 점심' : '내일 점심') + '<small>' + lunchLab(d) + '</small>' + (on ? '<i>오늘</i>' : '') + '</h4>' +
     (L ? '<ul class="lunchl">' + L.map(x => { const y = mealSplit(x); return '<li><b>' + esc(y.n) + '</b>' + (y.o ? '<small>' + esc(y.o) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="lnone">아직 식단이 안 올라왔어요</p>') + '</div>';
 }
-function lunchDlg() {
-  return '<h3>🍚 점심 메뉴</h3>' + lunchBox(today, true) + lunchBox(nextDay(today), false) +
-    ((meals.notes || []).length ? '<p class="hint" style="font-size:13px">' + meals.notes.map(esc).join('<br>') + '</p>' : '') + '<div class="acts"><button data-x="1">닫기</button></div>';
+function lunchPage() {
+  return '<div class="mw n-lunch"><div class="mw-top"><b>점심 메뉴</b><button data-x="1">← 오늘 정비</button></div><div class="mw-body">' + lunchBox(today, true) + lunchBox(nextDay(today), false) +
+    (meals && (meals.notes || []).length ? '<p class="mw-note">' + meals.notes.map(esc).join('<br>') + '</p>' : '') + '</div></div>';
 }
 let offOpen = null;   // 제외된 객실 펼침 (null = 기본: 메이드 접힘 · 관리자 펼침)
 // 📱 메이드 화면으로 보기 (2026-12-30 소장님): 그 메이드 휴대폰 화면 그대로 · 보기 전용 (maidview.js + ../view/). 파일은 누를 때만 받음
@@ -728,42 +749,95 @@ function renderMaid(m, asAdmin) {
   if (!asAdmin) cheer(m, d, t, rem, bump, myPend, prev);
   const dueLeft = m.rooms.filter(x => x.due && !dutyShut(x) && !recOf(recWho(m, x), x.room)).sort((a, b) => (a.due < b.due ? -1 : 1));
   const dirtyLeft = m.rooms.filter(x => isDirty(x.room) && !recOf(recWho(m, x), x.room));
-  let html = asAdmin ? '' : bands() + CK.band(clkInfo(m, allDone)) + DR.band(m) + keyPastHtml() + instHtml() + ventHtml() + swapBanner(m) + keyBand(m, allDone);
-  // 🛏 더티 요청은 출근 줄 바로 아래 (12/29: 키 · 설치 · 환기 안내에 밀려 첫 화면 밖으로 내려가던 것)
-  html += dutyBand(m);
-  if (!asAdmin) html += prioBand(m) + lateBand(m) + xwnBand(m);
-  html += asAdmin ? '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span>' + mvBtn(m.name) + '</div>' : '';
+  if (!asAdmin) { nightMain(m, { d, t, rem, bump, myPend, allDone, dueLeft, dirtyLeft }); return; }
+  let html = dutyBand(m);   // 여기부터는 관리자가 보는 화면 (예전 카드 그대로)
+  html += '<div class="amode"><button class="ghost back" data-back="1">← 전체 현황</button><span>' + (m.team && m.team.length > 1 ? esc(m.team.join('·')) + ' 조 화면 (조 휴대폰과 같음 · 객실을 누르면 배정받은 분 이름으로 대신 처리)' : esc(m.name) + ' 님 화면' + (m.mateOff ? ' · 2인 1조 (짝 ' + esc(m.mateOff) + ' 님 오늘 배정 없음)' : '') + ' (객실을 누르면 대신 처리)') + '</span>' + mvBtn(m.name) + '</div>';
   const tile = (cls, n, lbl, jump) => (jump ? '<button class="stat ' + cls + '" data-jump="' + esc(jump) + '">' : '<div class="stat ' + cls + '">') + '<b>' + n + '</b><span>' + lbl + '</span>' + (jump ? '</button>' : '</div>');
   const isTeam = !!(m.team && m.team.length > 1), teamName = isTeam ? m.team.join(' · ') : m.name;
   html += '<section class="sum' + (allDone ? ' alldone' : '') + '"><div class="who">' + (m.team ? '<span class="teamb">2인 1조' + (m.mateOff ? ' · ' + esc(shortName(m.mateOff)) + ' 휴무' : '') + '</span>' : '') + esc(m.floors) + ' · 오늘 객실 ' + t + '실' +
     (isTeam ? ' <small class="each">(' + m.each.map(e => esc(shortName(e.name)) + ' ' + e.units).join(' · ') + ')</small>' : '') + '</div>' +
-    '<div class="greet">' + esc(teamName) + ' 님, ' + (allDone ? '<em>오늘 정비 끝!</em>' : '남은 객실 <em class="n' + (bump ? ' bump' : '') + '">' + rem + '</em>실') + '</div>' + (asAdmin ? '' : OFF.line(isTeam ? m.team : [m.name], t > 0, allDone)) +   // 🌸 응원 한마디 (12/29)
+    '<div class="greet">' + esc(teamName) + ' 님, ' + (allDone ? '<em>오늘 정비 끝!</em>' : '남은 객실 <em class="n' + (bump ? ' bump' : '') + '">' + rem + '</em>실') + '</div>' +
     '<div class="stats"><div class="stat done"><b class="of" aria-label="완료 ' + d + ' / ' + t + '">' + d + '<small> / ' + t + '</small></b><span>완료</span></div>' +
     tile('due' + (dueLeft.length ? '' : ' zero'), dueLeft.length, '시간 정해짐', dueLeft.length ? dueLeft[0].room : '') +
     tile('dirty' + (dirtyLeft.length ? '' : ' zero'), dirtyLeft.length, '더티 끝남', dirtyLeft.length ? dirtyLeft[0].room : '') + '</div>' +
     '<div class="meter"><i style="width:' + (t ? d / t * 100 : 0) + '%"></i></div>' +
     (rem === 0 && t > 0 && myPend ? '<div class="saving">마지막 기록을 저장하는 중이에요…</div>' : '') +
-    (allDone && !asAdmin && keyOn() ? '<div class="keyret">' + retLines().map(l => '<p>' + esc(l) + '</p>').join('') + '</div>' : '') +
     (dueLeft.length ? '<div class="alert">' + IC.clock + '<span>시간 정해진 객실 ' + dueLeft.length + '실 남음 · ' + dueLeft.map(x => '<button class="jump" data-jump="' + esc(x.room) + '">' + esc(x.room) + ' (' + hmK(x.due) + ')</button>').join(' ') + '</span></div>' : '') +
     (dirtyLeft.length ? '<div class="dirtyline">' + IC.bed + '<span>더티 끝난 방 ' + dirtyLeft.length + '실 · ' + dirtyLeft.map(x => '<button class="jump" data-jump="' + esc(x.room) + '">' + esc(x.room) + '</button>').join(' ') + '</span></div>' : '') +
     '</section>';
   html += '<p class="sec">오늘 객실 · 번호 순' + (isTeam ? ' · 객실 옆 이름 = 배정받은 분 (누가 눌러도 돼요)' : '') + '</p>' + sortRooms(m).map(x => roomCard(m, x, isTeam)).join('');
   html += '<button class="addbtn" data-addroom="1">+ 객실 추가</button>';
-  // 제외된 객실: 정비할 객실과 헷갈리지 않게 기본은 접힌 작은 한 줄 (11/29 소장님) — 누르면 펼쳐서 '다시 넣기'
-  if ((m.removed || []).length) {
-    const open = offOpen === null ? !!asAdmin : offOpen;
-    html += '<div class="offbox' + (open ? ' open' : '') + '"><button class="offtog" data-offtog="1" aria-expanded="' + open + '">' +
-      '<span>정비 안 하는 객실 ' + m.removed.length + '실</span><small>' + (open ? '접기 ▴' : '보기 ▾') + '</small></button>' +
-      (open ? m.removed.map(x => {
-        const self = x.removedBy === '본인';
-        return '<div class="offrow"><s class="no">' + esc(x.room) + '</s><span class="nt">' + (self ? '직접 뺀 객실' : '관리자가 뺀 객실') + '</span>' +
-          (self || asAdmin ? '<button class="restore" data-restore="' + esc(x.room) + '">다시 넣기</button>' : '') + '</div>';
-      }).join('') : '') + '</div>';
-  }
+  html += offHtml(m, asAdmin);
   html += '<p class="sec" style="font-weight:500">객실을 누르면 자가인스펙션 4개 항목을 확인하고 완료할 수 있어요.</p>';
-  if (!asAdmin) html += FL.card(floorsDoc, me, esc) + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
   $('#main').innerHTML = html;
-  if (!asAdmin) keyGate(allDone);
+}
+// 제외된 객실: 정비할 객실과 헷갈리지 않게 기본은 접힌 작은 한 줄 (11/29 소장님) — 누르면 펼쳐서 '다시 넣기'
+function offHtml(m, asAdmin) {
+  if (!(m.removed || []).length) return '';
+  const open = offOpen === null ? !!asAdmin : offOpen;
+  return '<div class="offbox' + (open ? ' open' : '') + '"><button class="offtog" data-offtog="1" aria-expanded="' + open + '">' +
+    '<span>정비 안 하는 객실 ' + m.removed.length + '실</span><small>' + (open ? '접기 ▴' : '보기 ▾') + '</small></button>' +
+    (open ? m.removed.map(x => {
+      const self = x.removedBy === '본인';
+      return '<div class="offrow"><s class="no">' + esc(x.room) + '</s><span class="nt">' + (self ? '직접 뺀 객실' : '관리자가 뺀 객실') + '</span>' +
+        (self || asAdmin ? '<button class="restore" data-restore="' + esc(x.room) + '">다시 넣기</button>' : '') + '</div>';
+    }).join('') : '') + '</div>';
+}
+// ---------- 🌙 메이드 화면 (1/2 소장님 「밤바다 한 판」): 남색 한 판(응원 한마디 · 남은 객실 · 시간 줄 · 더티 요청) → 출근, 키 → 알림 → 객실 줄 → 아래 메뉴
+function footHtml(add) {
+  const fl = FL.card(floorsDoc, me, esc) ? '<button data-floors="1">층별 담당 현황</button>' : '';
+  return (add || fl ? '<div class="n-ft">' + (add ? '<button data-addroom="1">객실 추가</button>' : '') + fl + '</div>' : '') + '<button class="foot" data-admin-in="1">관리자 메뉴</button>';
+}
+// 시간 줄에 놓을 방: 우선정비 · 시간 정해진 방 · 늦은 퇴실(손님 계심) · 더티 끝난 방. 한 방은 한 줄에만 (더티는 따로)
+function axisRows(m, o) {
+  const by = L => { const g = {}; L.forEach(y => { (g[y[1]] = g[y[1]] || []).push(y[0]); }); return Object.keys(g).sort((a, b) => (a || '99') < (b || '99') ? -1 : 1).map(t => ({ t, rooms: g[t] })); };
+  const hm5 = t => (/^\d{1,2}:\d{2}$/.test(t || '') ? ('0' + t).slice(-5) : ''), po = prioMine(m), has = {}; po.forEach(y => { has[y[0]] = 1; });
+  return [{ k: 'pr', name: '우선정비', items: by(po.map(y => [y[0], hm5(y[1].until)])) },
+    { k: 'gr', name: '시간 정해짐', items: by(o.dueLeft.filter(x => !has[x.room]).map(x => [x.room, hm5(x.due)])) },
+    { k: 'la', name: '늦은 퇴실', items: by(lateMine(m).filter(y => !y[1].out && !y[1].duty).map(y => [y[0], hm5(y[1].at)])) },
+    { k: 'dt', name: '더티 완료', items: o.dirtyLeft.length ? [{ t: '', rooms: o.dirtyLeft.map(x => x.room) }] : [] }];
+}
+function nightMain(m, o) {
+  const isTeam = !!(m.team && m.team.length > 1), ck = CK.band(clkInfo(m, o.allDone)), cut = ck.indexOf('<section class="clkband'), past = cut < 0 ? ck : ck.slice(0, cut), clk = cut < 0 ? '' : ck.slice(cut);
+  const need = /clkband need/.test(clk), clkUp = need || /clkout big/.test(clk), dr = DR.band(m), key = keyBand(m, o.allDone), row = h => /class="n-key"/.test(h);
+  const acts = (clkUp ? clk : '') + (need && /class="dreq off"/.test(dr) ? '' : dr);   // 출근 전에는 「출근하기」가 금색 단추 자리
+  const duo = (clkUp ? '' : clk) + (row(key) ? key : ''), two = !clkUp && row(key) && (clk.match(/class="clkr/g) || []).length === 1 && !/clkr off|clklate/.test(clk);
+  document.body.classList.add('nb-hero');
+  $('#main').innerHTML = '<section class="n-hero' + (o.allDone ? ' alldone' : '') + '">' + bands() + OFF.line(isTeam ? m.team : [m.name], o.t > 0, o.allDone) +   // 🌸 응원 한마디 (12/29)
+    '<div class="n-in"><div><span class="n-lb">' + (o.allDone ? '오늘 정비' : '남은 객실') + '</span>' + (o.allDone ? '<b class="n-num end">모두 끝!</b>' : '<b class="n-num"><span class="' + (o.bump ? 'bump' : '') + '">' + o.rem + '</span><small>실</small></b>') + '</div>' +
+    '<div class="n-dn">' + (m.team ? '<span class="n-tm">2인 1조' + (m.mateOff ? ', ' + esc(shortName(m.mateOff)) + ' 휴무' : '') + '</span>' : '') + '<b aria-label="완료 ' + o.d + ' / ' + o.t + '">' + o.d + '<i> / ' + o.t + '</i></b>완료</div></div>' +
+    (o.rem === 0 && o.t > 0 && o.myPend ? '<p class="n-say">마지막 기록을 저장하는 중이에요…</p>' : '') +
+    (o.allDone ? (keyOn() ? '<div class="n-ret">' + retLines().map(l => '<p>' + esc(String(l).replace(/^(🔑|🧳)\s*/u, '')) + '</p>').join('') + '</div>' : '') : NT.axis(nowHM(), axisRows(m, o), esc)) +
+    (acts ? '<div class="n-act' + ((clk.match(/class="clkr/g) || []).length === 1 ? ' solo' : '') + '">' + NT.plain(acts) + '</div>' : '') + '</section>' +
+    past + (duo ? '<div class="n-duo' + (two ? ' two' : '') + '">' + duo + '</div>' : '') + (row(key) ? '' : key) + keyPastHtml() + dutyBand(m) + prioBand(m) + lateBand(m) + xwnBand(m) + swapBanner(m) + ventHtml() + instHtml() +
+    '<h2 class="n-h">오늘 객실<small>' + (isTeam ? m.each.map(e => esc(shortName(e.name)) + ' ' + e.units).join(', ') : esc(String(m.floors || '').replace(/ \/ /g, ', '))) + '</small></h2>' +
+    '<div class="n-li">' + sortRooms(m).map(x => [recOf(recWho(m, x), x.room) ? 1 : 0, x]).sort((a, b) => a[0] - b[0]).map(y => nightRow(m, y[1], isTeam)).join('') + '</div>' +   // 끝낸 방은 맨 아래로
+    '<p class="n-tip">객실을 누르면 자가인스펙션 4개 항목을 확인하고 완료할 수 있어요.' + (isTeam ? ' 호수 아래 이름은 배정받은 분이고, 누가 눌러도 돼요.' : '') + '</p>' + offHtml(m, false) + footHtml(true);
+  keyGate(o.allDone);
+}
+function leftOf(t) { const d = minsOf(t) - minsOf(nowHM()); return d < 0 ? '<span class="n-e late"><b>시간 지남</b></span>' : d > 180 ? '' : '<span class="n-e"><b>' + (d >= 60 ? Math.floor(d / 60) + '시간' + (d % 60 ? ' ' + d % 60 + '분' : '') : d + '분') + '</b>남음</span>'; }
+function nightRow(m, x, isTeam) {
+  const r = recOf(recWho(m, x), x.room), no = '<span class="n-no">' + esc(x.room) + (isTeam && x.own ? '<small>' + esc(shortName(x.own)) + '</small>' : '') + '</span>', bt = (c, h) => '<button class="n-r' + c + '" data-room="' + esc(x.room) + '">' + no + h + '</button>';
+  const key = RK(recWho(m, x), x.room), keep = pend[key] && (offline() || pendLong()) ? '<small class="n-pd">휴대폰에 보관됨, 보내는 중</small>' : '';
+  const nt = noteRest(x).split(' · ').filter(t => !CARE_RX.test(t)).join(' · '), mm = memoRest(x), tg = tagsHtml(x);
+  const info = (tg ? '<span class="tags">' + tg + '</span>' : '') + (nt ? '<span class="nt">' + ntHtml(nt) + '</span>' : '') + (mm ? '<small>메모: ' + esc(mm) + '</small>' : '') + (x.from ? '<small class="n-sw">' + esc(x.from) + ' 님과 교환한 객실</small>' : '');
+  if (r) {
+    const pop = justDone[key] === 1; if (pop) justDone[key] = 2;
+    return bt(' ok' + (pop ? ' pop' : ''), '<span class="n-m"><b>정비 완료</b>' + (/class="imp"/.test(info) ? info : '') + (r.memo ? '<small>내 메모 있음</small>' : '') + keep + '</span>' + NT.ic('ck'));   // ❗ 중요 메모는 완료 뒤에도 (12/5)
+  }
+  const du = dutyOf(x); if (du && !du.out) return bt(' stop', '<span class="n-m"><b class="gr">들어가지 마세요</b><small>직원 투숙 중 (' + esc(du.k) + ')</small></span>');
+  const po = prioOf(x.room), xn = !du ? xwnOf(x.room) : null, lt = !du ? lateOf(x.room) : null, fresh = lt && lt.out && Date.now() - (lt.outAt || 0) < 90 * 60000, late = lt && !lt.out;
+  let h = '', go = '';
+  if (po) h += '<b class="pr">' + esc(po.until) + '까지 우선정비' + (po.name && po.name !== '우선정비' ? ', ' + esc(po.name) : '') + '</b>';
+  if ((x.due || x.after) && !(po && po.until === x.due)) h += '<b class="gr">' + (x.due && x.after ? hmK(x.after) + '~' + hmK(x.due) + ' 사이 정비' : x.due ? hmK(x.due) + '까지 우선정비' : hmK(x.after) + ' 이후 정비') + '</b>';
+  if (du) go = '<b class="go">' + (du.hm ? esc(du.hm) + ' ' : '') + '퇴실 확인</b><small>정비 가능, 벨과 노크</small>';
+  else if (late) go = '<b class="la">' + (lt.at ? esc(lt.at) + ' 퇴실 예정' : '늦은 퇴실') + '</b><small>손님이 계세요</small>';
+  else if (fresh) go = '<b class="go">' + esc(lt.outHm || '') + ' 퇴실, 정비 가능</b>';
+  else if (xn && !(lt && lt.out)) go = '<b class="go">' + esc(xn.hm || '') + ' 퇴실</b><small>입실 전 벨, 노크</small>';
+  else if (!lt && carryOf(x.room)) go = '<b class="go">전날 퇴실</b><small>미정비 이월</small>';
+  h += go + (isDirty(x.room) ? '<b class="dt">더티 완료</b>' : '');
+  const by = x.due && !(x.after && minsOf(x.after) > minsOf(nowHM())) ? x.due : '', tm = [by, po && po.until].filter(Boolean).sort()[0];
+  return bt(fresh || (du && du.at && Date.now() - du.at < 90 * 60000) ? ' new' : '', '<span class="n-m">' + h + info + keep + '</span>' + (tm ? leftOf(tm) : ''));
 }
 // 절반 응원은 바로, 마지막 폭죽은 서버 저장 확인 뒤
 function cheer(m, d, t, rem, bump, myPend, prev) {
@@ -1251,11 +1325,12 @@ function notifBtn() {
   if (isAdm) return '';
   const st = notifState();
   const ps = st === 'granted' && me && devState === 'ok' && S.kind !== 'demo' ? PS.state(me) : 'on';   // 12/30: 「허용」만이 아니라 서버와 진짜 연결됐는지
-  if (ps === 'bad') return '<button class="tbtn nbtn off" data-notifbtn="1" aria-label="알림이 서버와 연결되지 않음 · 누르면 다시 연결">🔕 다시 연결</button>';
-  if (ps === 'wait') return '<button class="tbtn nbtn" data-notifbtn="1">🔔 연결 중</button>';
-  if (st === 'granted') return '<button class="tbtn nbtn ok" data-notifbtn="1" aria-label="알림 켜짐 · 누르면 시험 알림">🔔 켜짐</button>';
-  if (st === 'default') return '<button class="tbtn nbtn ask" data-notifbtn="1">🔔 알림 허용</button>';
-  return '<button class="tbtn nbtn off" data-notifbtn="1">🔕 알림 ' + (st === 'denied' ? '꺼짐' : '안 됨') + '</button>';
+  const B = (cls, t, ic, lab) => '<button class="tbtn nbtn' + cls + '" data-notifbtn="1"' + (lab ? ' aria-label="' + lab + '"' : '') + '>' + NT.ic(ic) + t + '</button>';   // 켜져 있으면 종만, 할 일이 있을 때만 글자
+  if (ps === 'bad') return B(' off', '다시 연결', 'belloff', '알림이 서버와 연결되지 않음, 누르면 다시 연결');
+  if (ps === 'wait') return B('', '연결 중', 'bell');
+  if (st === 'granted') return B(' ok', '', 'bell', '알림 켜짐, 누르면 시험 알림');
+  if (st === 'default') return B(' ask', '알림 허용', 'bell');
+  return B(' off', '알림 ' + (st === 'denied' ? '꺼짐' : '안 됨'), 'belloff');
 }
 function notifTest() {
   // 12/18: 등록된 메이드 휴대폰이면 서버에서 진짜 푸시를 보냄 (앱을 꺼 둬도 오는 길 그대로 확인). 안 되면 예전처럼 이 휴대폰이 직접
@@ -1327,7 +1402,7 @@ function notifGuideHtml() {
     '<p style="font-size:13px">알림을 못 켜도 앱 화면을 켜 두면 퇴실 카드와 소리는 그대로 나와요.</p><div class="acts"><button data-x="1">닫기</button></div>';
 }
 try { navigator.permissions && navigator.permissions.query({ name: 'notifications' }).then(p => { p.onchange = () => render(); }).catch(() => {}); } catch (e) {}
-function sndBtn() { const on = soundOn(); return '<button class="snd-btn" data-snd="1" aria-pressed="' + on + '" aria-label="' + (on ? '소리 끄기' : '소리 켜기') + '">' + (on ? IC.snd : IC.mute) + '</button>'; }
+function sndBtn() { const on = soundOn(); return '<button class="snd-btn" data-snd="1" aria-pressed="' + on + '" aria-label="' + (on ? '소리 끄기' : '소리 켜기') + '">' + (isAdm ? (on ? IC.snd : IC.mute) : NT.ic(on ? 'snd' : 'mute')) + '</button>'; }
 document.addEventListener('touchstart', () => { if (soundOn()) A(); }, { passive: true, once: true });
 
 // =====================================================================
@@ -1342,6 +1417,7 @@ function drawDlg() {
   if (dlg && dlg.kind === 'lost') { if (!document.querySelector('#sheet .lf')) LF.draw(); return; }   // 🧳 습득물 창은 스스로 그림 (적는 중에 다시 그려 지워지지 않게)
   if (!dlg || !data || dlg.kind === 'bdayfx') { el.innerHTML = ''; return; }   // 생일 화면 중엔 아래 창 비움 (dlg 가 있어 다른 공지가 겹쳐 안 뜸)
   const k = dlg.kind; let body = '', cls = 'panel';
+  if (k === 'lunch') { const o = el.querySelector('.n-lunch'), y = o ? o.scrollTop : 0; el.innerHTML = lunchPage(); el.firstChild.scrollTop = y; return; }
   if (k === 'room') {
     const m = maidOf(dlg.maid), x = m && roomOf(m, dlg.room);
     if (!x) { dlg = null; el.innerHTML = ''; return; }
@@ -1375,7 +1451,6 @@ function drawDlg() {
   }
   else if (k === 'notifguide') body = notifGuideHtml();
   else if (k === 'pushchk') body = pushChkHtml();
-  else if (k === 'lunch') body = lunchDlg();
   else if (k === 'floors') { body = FL.sheet(floorsDoc, me, esc); cls = 'panel flpanel'; }
   else if (k === 'nlist') {
     const list = isAdm ? (data.notices || []) : myNotices(me);
@@ -1672,6 +1747,7 @@ function keyBand(m, allDone) {   // 레포트가 주인공 → 키는 작게: �
     if (allDone && a.key !== '없음') { const r = R[a.maid + '|' + f];
       return '<button class="kchip ret' + (r ? ' on' : '') + '" data-keyret="' + f + '">' + f + '층 ' + esc(K.KEY_LABEL[a.key] || a.key) + (r ? ' ✔ 반납 ' + keyTime(r) : ' · 반납했어요') + '</button>'; }
     return '<button class="kchip' + (a.key === '없음' ? ' no' : '') + '" data-keychg="' + f + '" aria-label="' + f + '층 키 바꾸기">' + f + '층 ' + esc(K.KEY_LABEL[a.key] || a.key) + '</button>'; }).join('');
+  if (!miss.length && !allDone) return '<section class="n-key"><div><p>가져간 키</p><span>' + fl.map(f => { const a = keyAns(f, lat), no = a.key === '없음'; return '<button' + (no ? ' class="no"' : '') + ' data-keychg="' + f + '" aria-label="' + f + '층 ' + esc(K.KEY_LABEL[a.key] || a.key) + ', 누르면 바꾸기">' + f + (no ? '층 없음' : esc(a.key)) + '</button>'; }).join('') + '</span></div>' + view + '</section>';
   if (!miss.length) return '<section class="keyband done"><span class="kic">🔑</span><span class="kchips">' + chips + '</span>' + view + '</section>';
   const rows = miss.map(f => { const oth = keyOthers(f, lat);
     return '<div class="krow"><b class="kf">' + f + '층</b><span class="kbtns">' + keyBtn(f, 'A', lat) + keyBtn(f, 'B', lat) + '<button class="kno" data-keynone="' + f + '">안 가져가요</button></span>' +

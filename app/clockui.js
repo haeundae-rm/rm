@@ -6,7 +6,7 @@
 // 2인 1조는 한 휴대폰에서 두 분이 각자 출근 · 퇴근
 // ④ (12/9 소장님) 출근 대상자만: 정비보고서 출근 카드(meta/clk_{날}, 인원 추가 포함) + 보낸 배정 명단(days/{날}.maids)에 있는 이름만 [출근하기]
 //    둘 다 비어 있으면(명단이 아직 없음) 막지 않음 — 허브 이력엔 「명단 밖」으로 보임
-import * as C from './clock.js?v=2027.01.02-3';
+import * as C from './clock.js?v=2027.01.02-4';
 
 export function setupClock(x) {
   const { S, esc } = x;
@@ -79,9 +79,9 @@ export function setupClock(x) {
       if (!s.in) return '<div class="clkr need"><span class="clkn">' + esc(short(n)) + (names.length > 1 ? ' 님' : '') + '</span><button class="clkin" data-clkin="' + esc(n) + '">출근하기</button></div>';
       const outBtn = s.out ? '<span class="clkdone">퇴근 ' + esc(s.out) + ' ✔</span>' + (Date.now() - C.tOf(s.outRow) < 60 * 60000 && s.outRow.by === '본인' ? '<button class="clkx" data-clkoutx="' + esc(n) + '">퇴근 취소</button>' : '')
         : '<button class="clkout' + (info.allDone && !(info.keys(n) || []).length ? ' big' : '') + '" data-clkout="' + esc(n) + '">' + (info.allDone && !(info.keys(n) || []).length ? '오늘 끝! 퇴근하기' : '퇴근') + '</button>';
-      return '<div class="clkr' + (s.out ? ' off' : ' in') + '"><span class="clkn">' + (names.length > 1 ? esc(short(n)) + ' ' : '') + '출근 ' + esc(s.in) + (pend ? ' <small>저장 중</small>' : '') + '</span>' + outBtn + '</div>';
+      return '<div class="clkr' + (s.out ? ' off' : ' in') + '"><span class="clkn">' + (names.length > 1 ? esc(short(n)) + ' ' : '') + '출근 <b>' + esc(s.in) + '</b>' + (pend ? ' <small>저장 중</small>' : '') + '</span>' + outBtn + '</div>';
     });
-    if (names.every(n => !st(n).in && !allowed(n))) return h + '<section class="clkband"><div class="clkr off"><span class="clkn">🕘 오늘 출근 명단에 없어요 · 출근하는 날이면 소장님 · 하우스키퍼께 말씀해 주세요</span></div></section>';
+    if (names.every(n => !st(n).in && !allowed(n))) return h + '<section class="clkband"><div class="clkr off"><span class="clkn">오늘 출근 명단에 없어요. 출근하는 날이면 소장님이나 하우스키퍼께 말씀해 주세요</span></div></section>';
     const anyNeed = names.some(n => !st(n).in && allowed(n));
     const oT = C.isHM(cfg.outT) ? cfg.outT : C.OUT_DEFAULT, late = C.mins(nowHM()) >= C.mins(oT) + 30 && names.some(n => st(n).in && !st(n).out);
     h += '<section class="clkband' + (anyNeed ? ' need' : '') + '">' + (anyNeed ? '<div class="clkh"><b>🕘 출근부터 눌러 주세요</b>' + (C.locks(cfg) ? '<small>출근을 눌러야 객실 완료를 할 수 있어요</small>' : '') + '</div>' : '') +

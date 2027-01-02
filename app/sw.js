@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   if (u.origin === self.location.origin && u.pathname.indexOf(SCOPE) === 0) {
     if (/version\.json$/.test(u.pathname)) return;
     e.respondWith(netFirst(e, req));
-  } else if ((u.origin === 'https://www.gstatic.com' && u.pathname.indexOf('/firebasejs/') === 0) || u.origin === 'https://fonts.googleapis.com' || u.origin === 'https://fonts.gstatic.com') {
+  } else if ((u.origin === 'https://www.gstatic.com' && u.pathname.indexOf('/firebasejs/') === 0) || u.origin === 'https://fonts.googleapis.com' || u.origin === 'https://fonts.gstatic.com' || (u.origin === 'https://cdn.jsdelivr.net' && u.pathname.indexOf('/pretendard') > 0)) {
     e.respondWith(cacheFirst(e, req));
   }
 });
