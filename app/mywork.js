@@ -1,6 +1,6 @@
 // 내 근무 · 연차 신청 (새 앱) — 화면은 옛 앱 MyWork.html 그대로
 // 2026-11-18: 서버를 Apps Script 에서 Firebase 로 (leave_my.js). 4자리 비밀번호 없앰 → 소장님이 허브 '연차 관리 → 휴대폰 승인'에서 승인한 휴대폰만 열림
-import { workStat, HOL } from './workstat.js?v=2027.01.02-3';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
+import { workStat, HOL } from './workstat.js?v=2027.01.02-4';   // 📊 특근 · 공휴일 근무 · OT (2026-11-22)
 export function setupMyWork(ctx) {
   const { esc, lsGet, lsSet, toast, vibe } = ctx;
   const $ = s => document.querySelector(s);
@@ -33,10 +33,8 @@ export function setupMyWork(ctx) {
     people().forEach(n => ctx.call('myLeaveNews', [], n === ctx.me() ? '' : n).then(r => { news[n] = r && r.last || 0; inject(); }).catch(() => {}));
   }
   function inject() {
-    const bar = document.querySelector('#bar .mebar');
-    if (!bar || !ctx.me() || ctx.isAdm()) return;
-    let b = bar.querySelector('.mw-btn');
-    if (!b) { bar.insertAdjacentHTML('beforeend', '<button class="mw-btn" data-mw="open">내 근무</button>'); b = bar.querySelector('.mw-btn'); }
+    const b = document.querySelector('#tabs .mw-btn');   // 1/2 아래 고정 메뉴 (app.js drawTabs)
+    if (!b || !ctx.me() || ctx.isAdm()) return;
     const dot = people().some(n => (news[n] || 0) > Number(lsGet(seenKey(n)) || 0)), has = !!b.querySelector('.dot');
     if (dot && !has) b.insertAdjacentHTML('beforeend', '<span class="dot" aria-label="연차 신청 결과가 나왔어요"></span>');
     if (!dot && has) b.querySelector('.dot').remove();
@@ -400,5 +398,5 @@ export function setupMyWork(ctx) {
       mwRun('myLeaveCancel', [getTok(), cid], d => { mw.data = d; mwDraw(); toast('신청을 취소했어요'); }, m => { mw.err = m; mwDraw(); });
     }
   });
-  return { inject, draw: mwDraw, back, closed, reset: () => { news = {}; newsAsked = false; as = ''; } };
+  return { inject, forming: () => !!mw && /^(apply|sign)$/.test(mw.stage), draw: mwDraw, back, closed, reset: () => { news = {}; newsAsked = false; as = ''; } };
 }
