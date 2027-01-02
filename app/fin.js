@@ -13,7 +13,7 @@ export const pops = n => (calm() ? [.3] : shots(n).map(s => s.t + .55));   // í„
 const hush = () => { if (snd) snd.stop(); snd = null; };
 const lastShot = n => { const L = shots(n); return L[L.length - 1].t; };
 
-function burst(c, W, H, b, t) {
+export function burst(c, W, H, b, t) {
   const u = t - b.t; if (u < 0 || u > 3.7) return;
   const z = Math.max(.42, Math.min(1, H / 296)), x = W / 2 + (b.s[0] - .5) * Math.min(W, 760), y0 = H * b.s[1], R = b.s[2] * z, rise = .55, rgba = a => 'rgba(' + b.c + ',' + a.toFixed(3) + ')';
   if (u < rise) {
